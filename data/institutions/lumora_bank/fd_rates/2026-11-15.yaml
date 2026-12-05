@@ -1,0 +1,17 @@
+# Fixed deposit rate card. Rates are % per annum.
+# Revised after a policy rate cut: most slabs reduced by 0.25%.
+version: FD-2026-11
+effective_from: 2026-11-15
+compounding: quarterly
+min_deposit: 1000
+senior_citizen_age: 60
+senior_citizen_premium: 0.50
+premature_withdrawal_penalty: 1.00
+slabs:
+  - {min_days: 7,    max_days: 45,   rate: 3.50}
+  - {min_days: 46,   max_days: 179,  rate: 5.00}
+  - {min_days: 180,  max_days: 364,  rate: 6.00}
+  - {min_days: 365,  max_days: 729,  rate: 6.80}
+  - {min_days: 730,  max_days: 1094, rate: 7.00}
+  - {min_days: 1095, max_days: 1824, rate: 6.75}
+  - {min_days: 1825, max_days: 3650, rate: 6.50}

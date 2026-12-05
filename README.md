@@ -13,13 +13,20 @@ the institution's own data and the RBI/SEBI rules, and decides whether to
 ## Status
 - [x] Provider-agnostic LLM interface (Gemini, Llama via Groq)
 - [x] Concurrent fan-out with per-model timeouts and failure isolation
-- [ ] Versioned knowledge base + hybrid search (Supabase pgvector)
+- [x] Versioned, validated knowledge base for a fictional demo bank (Lumora Bank)
+- [ ] Embeddings + hybrid search (Supabase pgvector)
 - [ ] PII masking, query router
 - [ ] Audit agent (claim extraction, NLI grounding, numeric checks, consistency)
 - [ ] Compliance rules engine, decision policy, audit log
 - [ ] Evaluation harness
 - [ ] Dashboard (chat + live audit trace, reviewer console, metrics)
 - [ ] Docker, CI, deployment
+
+## Demo data
+`data/institutions/lumora_bank/` holds a **fictional** bank's FD rates, loans,
+credit cards and mutual funds, plus its policies. Rate cards are versioned by
+effective date. `data/regulations/` holds plain-language summaries of RBI and
+SEBI rules written for this project. They are not official texts.
 
 ## Setup
 ```bash

@@ -1,0 +1,38 @@
+# Retail loan products. Rates are % per annum.
+# Processing fee: percentage of loan amount, clamped to [min, max], then GST added.
+version: LOANS-2026-04
+effective_from: 2026-04-01
+gst_rate: 18.0
+products:
+  - id: home_loan
+    name: Lumora Home Loan
+    rate_type: floating
+    interest_rate: 8.50
+    processing_fee_pct: 0.50
+    processing_fee_min: 5000
+    processing_fee_max: 25000
+    max_tenure_months: 360
+    # RBI: no foreclosure charges on floating-rate term loans to individuals
+    foreclosure_charge_pct: 0.0
+
+  - id: personal_loan
+    name: Lumora Personal Loan
+    rate_type: fixed
+    interest_rate: 11.25
+    processing_fee_pct: 2.00
+    processing_fee_min: 2500
+    processing_fee_max: null
+    max_tenure_months: 60
+    foreclosure_charge_pct: 4.0
+    foreclosure_allowed_after_emis: 12
+
+  - id: car_loan
+    name: Lumora Car Loan
+    rate_type: fixed
+    interest_rate: 9.10
+    processing_fee_pct: 1.00
+    processing_fee_min: 3000
+    processing_fee_max: 10000
+    max_tenure_months: 84
+    foreclosure_charge_pct: 3.0
+    foreclosure_allowed_after_emis: 6

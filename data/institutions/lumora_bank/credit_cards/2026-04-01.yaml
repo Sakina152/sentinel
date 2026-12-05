@@ -1,0 +1,32 @@
+# Credit card fees and charges. Fees exclude GST (18%).
+version: CARDS-2026-04
+effective_from: 2026-04-01
+gst_rate: 18.0
+cards:
+  - id: everyday
+    name: Lumora Everyday Card
+    joining_fee: 0
+    annual_fee: 499
+    annual_fee_waiver_spend: 100000
+    finance_charge_monthly_pct: 3.60
+    cash_advance_fee_pct: 2.5
+    cash_advance_fee_min: 500
+    late_payment_fee:
+      - {max_due: 500,   fee: 0}
+      - {max_due: 5000,  fee: 500}
+      - {max_due: 20000, fee: 950}
+      - {max_due: null,  fee: 1300}
+
+  - id: prestige
+    name: Lumora Prestige Card
+    joining_fee: 2999
+    annual_fee: 2999
+    annual_fee_waiver_spend: 400000
+    finance_charge_monthly_pct: 3.40
+    cash_advance_fee_pct: 2.5
+    cash_advance_fee_min: 500
+    late_payment_fee:
+      - {max_due: 500,   fee: 0}
+      - {max_due: 5000,  fee: 500}
+      - {max_due: 20000, fee: 950}
+      - {max_due: null,  fee: 1300}

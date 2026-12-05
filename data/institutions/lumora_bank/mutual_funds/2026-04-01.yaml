@@ -1,0 +1,63 @@
+# Mutual fund schemes distributed by Lumora Bank (all FICTIONAL).
+# Expense ratios are % per annum. Exit load: % of redemption value if
+# redeemed within `within_days` of purchase (first matching tier applies).
+version: MF-2026-04
+effective_from: 2026-04-01
+amc: Lumora Mutual Fund
+schemes:
+  - id: bluechip
+    name: Lumora Bluechip Fund
+    category: Large Cap
+    riskometer: Very High
+    benchmark: NIFTY 100 TRI
+    expense_ratio_direct: 0.85
+    expense_ratio_regular: 1.90
+    min_sip: 500
+    min_lumpsum: 5000
+    lock_in_years: 0
+    exit_load:
+      - {within_days: 365, pct: 1.0}
+
+  - id: tax_saver
+    name: Lumora Tax Saver Fund
+    category: ELSS
+    riskometer: Very High
+    benchmark: NIFTY 500 TRI
+    expense_ratio_direct: 0.95
+    expense_ratio_regular: 2.05
+    min_sip: 500
+    min_lumpsum: 500
+    lock_in_years: 3
+    exit_load: []
+
+  - id: liquid
+    name: Lumora Liquid Fund
+    category: Liquid
+    riskometer: Low to Moderate
+    benchmark: NIFTY Liquid Index A-I
+    expense_ratio_direct: 0.20
+    expense_ratio_regular: 0.35
+    min_sip: 500
+    min_lumpsum: 1000
+    lock_in_years: 0
+    # Graded exit load for liquid funds (day 1 to day 6), nil from day 7
+    exit_load:
+      - {within_days: 1, pct: 0.0070}
+      - {within_days: 2, pct: 0.0065}
+      - {within_days: 3, pct: 0.0060}
+      - {within_days: 4, pct: 0.0055}
+      - {within_days: 5, pct: 0.0050}
+      - {within_days: 6, pct: 0.0045}
+
+  - id: short_duration
+    name: Lumora Short Duration Fund
+    category: Short Duration Debt
+    riskometer: Moderate
+    benchmark: CRISIL Short Duration Debt Index
+    expense_ratio_direct: 0.40
+    expense_ratio_regular: 1.10
+    min_sip: 1000
+    min_lumpsum: 5000
+    lock_in_years: 0
+    exit_load:
+      - {within_days: 30, pct: 0.25}

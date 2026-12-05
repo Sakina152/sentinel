@@ -1,0 +1,7 @@
+# FICTIONAL institution used for the Sentinel demo. Not a real bank.
+id: lumora_bank
+name: Lumora Bank
+fictional: true
+regulators: [RBI, SEBI]
+customer_disclaimer: >
+  Lumora Bank is a fictional bank created for demonstration purposes only.
