@@ -1,0 +1,24 @@
+# Secrets
+.env
+
+# Personal interview-prep journal (kept private, never pushed)
+BUILD_JOURNAL.md
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Models / data caches
+models/
+*.onnx
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
