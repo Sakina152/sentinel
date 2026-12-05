@@ -15,7 +15,8 @@ the institution's own data and the RBI/SEBI rules, and decides whether to
 - [x] Concurrent fan-out with per-model timeouts and failure isolation
 - [x] Versioned, validated knowledge base for a fictional demo bank (Lumora Bank)
 - [x] Embeddings (local bge-small) + hybrid search (pgvector + full-text, RRF), date-aware
-- [ ] PII masking, query router
+- [x] PII masking for Indian IDs (PAN, Aadhaar/Verhoeff, cards/Luhn, phone, email, UPI, account)
+- [ ] Query router
 - [ ] Audit agent (claim extraction, NLI grounding, numeric checks, consistency)
 - [ ] Compliance rules engine, decision policy, audit log
 - [ ] Evaluation harness
