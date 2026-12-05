@@ -12,9 +12,8 @@ from sentinel.kb.models import TenureOutOfRangeError
 DATA = Path(__file__).resolve().parents[1] / "data"
 
 
-@pytest.fixture(scope="module")
-def lumora():
-    return load_institution(DATA / "institutions" / "lumora_bank")
+def test_loader_entry_point_works():
+    assert load_institution(DATA / "institutions" / "lumora_bank").institution.id == "lumora_bank"
 
 
 def test_institution_is_marked_fictional(lumora):

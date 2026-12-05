@@ -14,7 +14,7 @@ the institution's own data and the RBI/SEBI rules, and decides whether to
 - [x] Provider-agnostic LLM interface (Gemini, Llama via Groq)
 - [x] Concurrent fan-out with per-model timeouts and failure isolation
 - [x] Versioned, validated knowledge base for a fictional demo bank (Lumora Bank)
-- [ ] Embeddings + hybrid search (Supabase pgvector)
+- [x] Embeddings (local bge-small) + hybrid search (pgvector + full-text, RRF), date-aware
 - [ ] PII masking, query router
 - [ ] Audit agent (claim extraction, NLI grounding, numeric checks, consistency)
 - [ ] Compliance rules engine, decision policy, audit log
@@ -35,6 +35,16 @@ py -3.12 -m venv .venv
 cp .env.example .env        # then fill in your API keys
 .venv/Scripts/python -m pytest
 ```
+
+Load the knowledge base into Supabase and try a search (needs `SUPABASE_DB_URL`):
+```bash
+.venv/Scripts/python scripts/ingest.py
+.venv/Scripts/python scripts/search.py "can I break my FD early?"
+.venv/Scripts/python scripts/search.py "2 year FD rate" --as-of 2026-06-01
+```
+On Windows the embedding model needs the latest
+[Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe)
+(onnxruntime requires `msvcp140.dll` 14.40+).
 
 Try both models live (needs keys):
 ```bash
