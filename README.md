@@ -16,7 +16,8 @@ the institution's own data and the RBI/SEBI rules, and decides whether to
 - [x] Versioned, validated knowledge base for a fictional demo bank (Lumora Bank)
 - [x] Embeddings (local bge-small) + hybrid search (pgvector + full-text, RRF), date-aware
 - [x] PII masking for Indian IDs (PAN, Aadhaar/Verhoeff, cards/Luhn, phone, email, UPI, account)
-- [ ] Query router
+- [x] Router: hard rules → kNN over labelled examples → LLM fallback only when unsure
+      (97.6% action accuracy on 42 held-out questions)
 - [ ] Audit agent (claim extraction, NLI grounding, numeric checks, consistency)
 - [ ] Compliance rules engine, decision policy, audit log
 - [ ] Evaluation harness

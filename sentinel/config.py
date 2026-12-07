@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     groq_model: str = "llama-3.3-70b-versatile"
     model_timeout_s: float = Field(default=20.0, gt=0)
 
+    # Router fallback: only used when the example-based classifier is unsure.
+    # A small, fast model on Groq, because its latency adds to the customer's wait.
+    router_fallback_model: str = "openai/gpt-oss-20b"
+
     supabase_db_url: str = ""
     hf_token: str = ""
 
