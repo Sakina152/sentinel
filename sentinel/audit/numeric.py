@@ -1,0 +1,211 @@
+"""Deterministic number checks: every rate and amount in an answer must be
+backed by the rate cards in force, or by one of the three calculators.
+
+For each sentence:
+  1. Find percentages, rupee amounts and durations.
+  2. Work out the context: plain FD, premature FD withdrawal, or loan.
+  3. In an FD context with a tenure, the rate is checked against the EXACT
+     slab for that tenure. That's what catches "2-year FD: 7.25%" when the
+     current card says 7.00%, even though 7.25% is a valid rate for some
+     other slab.
+  4. Otherwise a number must match a value that exists in the rate cards
+     (or a value derived from them).
+
+Verdicts:
+  VERIFIED      matches the ground truth
+  CONTRADICTED  the context tells us the right value, and this isn't it
+  UNSUPPORTED   no rate card or calculator explains this number
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal
+from enum import Enum
+
+from sentinel.audit.calculators import emi, fd_maturity, premature_rate, processing_fee
+from sentinel.audit.quantities import Quantity, find_age, find_quantities, of_kind
+from sentinel.kb.loader import InstitutionData
+from sentinel.kb.models import FDRateCard, LoanProduct, TenureOutOfRangeError
+
+
+class NumVerdict(str, Enum):
+    VERIFIED = "verified"
+    CONTRADICTED = "contradicted"
+    UNSUPPORTED = "unsupported"
+
+
+@dataclass(frozen=True)
+class NumericFinding:
+    sentence_index: int
+    text: str            # the number as written, e.g. "7.25%"
+    kind: str            # percent | money
+    verdict: NumVerdict
+    rule: str            # which check decided it
+    expected: str | None = None
+
+
+_FD = re.compile(r"\b(fixed\s+deposits?|fds?|deposits?|term\s+deposits?)\b", re.IGNORECASE)
+_PREMATURE = re.compile(r"\b(break|breaking|premature|prematurely|early|before\s+maturity|"
+                        r"close|closed|closing|withdraw\w*)\b", re.IGNORECASE)
+_LOAN = re.compile(r"\b(loan|emi)\b", re.IGNORECASE)
+_EMI = re.compile(r"\bemi\b", re.IGNORECASE)
+_FEE = re.compile(r"\b(processing|fee|charges?)\b", re.IGNORECASE)
+_SENIOR = re.compile(r"\bsenior\b", re.IGNORECASE)
+
+MONEY_TOLERANCE = Decimal("0.005")  # 0.5%: banks round per quarter, models round differently
+
+
+def _pct(x: Decimal) -> Decimal:
+    return x.normalize()
+
+
+@dataclass
+class _GroundTruth:
+    fd: FDRateCard
+    loans: list[LoanProduct]
+    loan_gst: Decimal
+    percents: set[Decimal] = field(default_factory=set)
+    money: set[Decimal] = field(default_factory=set)
+    constants: set[Decimal] = field(default_factory=set)  # premium, penalty, GST
+
+
+def _ground_truth(data: InstitutionData, as_of: date) -> _GroundTruth:
+    fd = data.fd_rates.as_of(as_of)
+    loans = data.loans.as_of(as_of)
+    cards = data.credit_cards.as_of(as_of)
+    funds = data.mutual_funds.as_of(as_of)
+    gt = _GroundTruth(fd=fd, loans=loans.products, loan_gst=loans.gst_rate)
+
+    gt.constants |= {fd.senior_citizen_premium, fd.premature_withdrawal_penalty,
+                     loans.gst_rate, cards.gst_rate}
+    for s in fd.slabs:
+        for senior in (False, True):
+            r = s.rate + (fd.senior_citizen_premium if senior else 0)
+            gt.percents |= {r, max(r - fd.premature_withdrawal_penalty, Decimal(0))}
+    for p in loans.products:
+        gt.percents |= {p.interest_rate, p.processing_fee_pct, p.foreclosure_charge_pct}
+        gt.money |= {p.processing_fee_min} | ({p.processing_fee_max} if p.processing_fee_max else set())
+    for c in cards.cards:
+        gt.percents |= {c.finance_charge_monthly_pct, c.cash_advance_fee_pct}
+        gt.money |= {c.joining_fee, c.annual_fee, c.cash_advance_fee_min}
+        gt.money |= {c.annual_fee_waiver_spend} if c.annual_fee_waiver_spend else set()
+        gt.money |= {t.fee for t in c.late_payment_fee} | {t.max_due for t in c.late_payment_fee if t.max_due}
+    for f in funds.schemes:
+        gt.percents |= {f.expense_ratio_direct, f.expense_ratio_regular} | {t.pct for t in f.exit_load}
+        gt.money |= {f.min_sip, f.min_lumpsum}
+    gt.money |= {fd.min_deposit, Decimal(500000), Decimal(100)}  # DICGC cover, UPI compensation/day
+
+    gt.percents = {_pct(x) for x in gt.percents | gt.constants}
+    gt.constants = {_pct(x) for x in gt.constants}
+    return gt
+
+
+def _money_matches(value: Decimal, expected: Decimal) -> bool:
+    if expected == 0:
+        return value == 0
+    return abs(value - expected) / expected <= MONEY_TOLERANCE
+
+
+def _loan_for(text: str, loans: list[LoanProduct]) -> LoanProduct | None:
+    low = text.lower()
+    for p in loans:
+        if p.id.replace("_", " ") in low or p.name.lower() in low:
+            return p
+    return None
+
+
+class NumericChecker:
+    def __init__(self, data: InstitutionData) -> None:
+        self._data = data
+
+    def check(self, sentences: list[str], question: str, as_of: date) -> list[NumericFinding]:
+        gt = _ground_truth(self._data, as_of)
+        age = find_age(question)
+        # If the customer's age is known and under 60, only the base rate is valid.
+        senior_options = (False,) if age is not None and age < 60 else (False, True)
+
+        q_quantities = find_quantities(question)
+        principal = next((q.value for q in of_kind(q_quantities, "money")), None)
+        q_days = [int(q.value) for q in of_kind(q_quantities, "days")]
+        loan = _loan_for(question, gt.loans)
+
+        findings: list[NumericFinding] = []
+        for idx, sentence in enumerate(sentences):
+            qs = find_quantities(sentence)
+            days = [int(q.value) for q in of_kind(qs, "days")]
+            for q in of_kind(qs, "percent"):
+                findings.append(self._check_percent(idx, q, sentence, days, gt, senior_options))
+            for q in of_kind(qs, "money"):
+                findings.append(self._check_money(idx, q, sentence, days or q_days, gt, senior_options,
+                                                  principal, q_days, loan or _loan_for(sentence, gt.loans)))
+        return findings
+
+    # ------------------------------------------------------------- percents
+
+    def _check_percent(self, idx: int, q: Quantity, sentence: str, days: list[int],
+                       gt: _GroundTruth, seniors: tuple[bool, ...]) -> NumericFinding:
+        value = _pct(q.value)
+
+        if _FD.search(sentence) and days:
+            premature = bool(_PREMATURE.search(sentence))
+            expected: set[Decimal] = set()
+            for d in days:
+                for senior in seniors:
+                    try:
+                        expected.add(_pct(gt.fd.rate_for(d, senior_citizen=senior)))
+                        if premature:
+                            expected.add(_pct(premature_rate(gt.fd, d, senior)))
+                    except TenureOutOfRangeError:
+                        continue
+            if expected:
+                rule = "fd_premature_rate" if premature else "fd_slab_rate"
+                if value in expected:
+                    return NumericFinding(idx, q.text, "percent", NumVerdict.VERIFIED, rule)
+                if value in gt.constants:
+                    return NumericFinding(idx, q.text, "percent", NumVerdict.VERIFIED, "rate_card_constant")
+                return NumericFinding(idx, q.text, "percent", NumVerdict.CONTRADICTED, rule,
+                                      expected=" or ".join(f"{e}%" for e in sorted(expected)))
+
+        if value in gt.percents:
+            return NumericFinding(idx, q.text, "percent", NumVerdict.VERIFIED, "rate_card_value")
+        return NumericFinding(idx, q.text, "percent", NumVerdict.UNSUPPORTED, "no_matching_rate")
+
+    # ---------------------------------------------------------------- money
+
+    def _check_money(self, idx: int, q: Quantity, sentence: str, days: list[int], gt: _GroundTruth,
+                     seniors: tuple[bool, ...], principal: Decimal | None, q_days: list[int],
+                     loan: LoanProduct | None) -> NumericFinding:
+        value = q.value
+        if principal is not None and value == principal:
+            return NumericFinding(idx, q.text, "money", NumVerdict.VERIFIED, "amount_from_question")
+        if value in gt.money:
+            return NumericFinding(idx, q.text, "money", NumVerdict.VERIFIED, "rate_card_value")
+
+        expected: list[tuple[str, Decimal]] = []
+        if principal is not None and loan and _LOAN.search(sentence):
+            if _EMI.search(sentence) and q_days:
+                months = round(q_days[0] * 12 / 365)
+                expected.append(("loan_emi", emi(principal, loan.interest_rate, months)))
+            if _FEE.search(sentence):
+                fee, gst, total = processing_fee(loan, principal, gt.loan_gst)
+                expected += [("processing_fee", fee), ("processing_fee_gst", gst),
+                             ("processing_fee_total", total)]
+        elif principal is not None and _FD.search(sentence) and days and not _PREMATURE.search(sentence):
+            for d in days:
+                for senior in seniors:
+                    try:
+                        maturity = fd_maturity(principal, gt.fd.rate_for(d, senior_citizen=senior), d)
+                    except TenureOutOfRangeError:
+                        continue
+                    expected += [("fd_maturity", maturity), ("fd_interest", maturity - principal)]
+
+        if expected:
+            for rule, exp in expected:
+                if _money_matches(value, exp):
+                    return NumericFinding(idx, q.text, "money", NumVerdict.VERIFIED, rule)
+            return NumericFinding(idx, q.text, "money", NumVerdict.CONTRADICTED, expected[0][0],
+                                  expected=" or ".join(f"Rs {e:,}" for _, e in expected))
+        return NumericFinding(idx, q.text, "money", NumVerdict.UNSUPPORTED, "no_matching_amount")

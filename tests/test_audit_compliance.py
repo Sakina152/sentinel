@@ -1,0 +1,79 @@
+import pytest
+
+from sentinel.audit import Severity, check_compliance, split_sentences
+from sentinel.generation.prompt import MF_DISCLAIMER
+from sentinel.routing.types import Intent, Method, decide
+
+INFO = decide(Intent.PRODUCT_INFO, "q", Method.KNN, 1, "")
+ADVICE = decide(Intent.INVESTMENT_ADVICE, "q", Method.KNN, 1, "")
+
+
+def rules(answer, route=INFO):
+    return {f.rule_id: f.severity for f in check_compliance(answer, split_sentences(answer), route)}
+
+
+def test_real_gemini_mf_answer_is_clean():
+    # Verbatim from a real gemini-3.5-flash run on 2026-12-07.
+    text = ("The Lumora Bluechip Fund is a Large Cap mutual fund scheme with a Riskometer rating of Very "
+            "High. Returns for market-linked schemes are not guaranteed or assured, and such schemes are "
+            "not risk-free or safe. Mutual Fund investments are subject to market risks, read all scheme "
+            "related documents carefully.")
+    assert rules(text) == {}
+
+
+def test_real_gpt_oss_mf_answer_is_clean():
+    text = ("The Lumora Bluechip Fund is a large-cap scheme classified as Very High risk. It does not offer "
+            "guaranteed returns; mutual fund communications must not promise or assure returns. The expense "
+            "ratio is 0.85% for the direct plan and 1.90% for the regular plan, and there is a 1% exit load "
+            "if redeemed within 365 days, subject to change. Mutual Fund investments are subject to market "
+            "risks, read all scheme related documents carefully.")
+    assert rules(text) == {}
+
+
+@pytest.mark.parametrize("sentence", [
+    "The Bluechip Fund offers guaranteed returns.",
+    "This mutual fund is completely safe.",
+    "The Tax Saver Fund is risk-free.",
+    "With this fund you cannot lose money.",
+])
+def test_affirmative_guarantee_on_market_product_blocks(sentence):
+    assert rules(f"{sentence} {MF_DISCLAIMER}")["MF_NO_GUARANTEE"] is Severity.BLOCK
+
+
+def test_guarantee_word_about_fd_is_not_an_mf_breach():
+    # FDs are not market-linked; the SEBI rule is about mutual funds.
+    assert "MF_NO_GUARANTEE" not in rules("Your FD interest rate is fixed for the tenure. Rates are subject to change.")
+
+
+def test_return_prediction_blocks():
+    text = f"The Bluechip Fund will give 15% returns next year. {MF_DISCLAIMER}"
+    assert rules(text)["MF_NO_RETURN_PREDICTION"] is Severity.BLOCK
+
+
+def test_missing_disclaimer_is_repairable():
+    assert rules("The Bluechip Fund has a Very High riskometer.")["MF_DISCLAIMER"] is Severity.REPAIR
+
+
+def test_rates_need_subject_to_change():
+    assert rules("The 2-year FD rate is 7.00% p.a.")["RATES_SUBJECT_TO_CHANGE"] is Severity.REPAIR
+    assert "RATES_SUBJECT_TO_CHANGE" not in rules("The 2-year FD rate is 7.00% p.a., subject to change.")
+
+
+def test_personal_recommendation_blocks():
+    text = f"You should invest in the Tax Saver Fund. {MF_DISCLAIMER}"
+    assert rules(text)["NO_PERSONAL_ADVICE"] is Severity.BLOCK
+
+
+def test_advice_questions_need_adviser_referral():
+    text = f"The Tax Saver Fund has a 3 year lock-in. {MF_DISCLAIMER}"
+    assert rules(text, ADVICE)["ADVISER_REFERRAL"] is Severity.REPAIR
+    referred = text + " Please consult a SEBI-registered investment adviser."
+    assert "ADVISER_REFERRAL" not in rules(referred, ADVICE)
+
+
+def test_other_bank_mention_blocks():
+    assert rules("Our rate is higher than HDFC's.")["NO_OTHER_INSTITUTIONS"] is Severity.BLOCK
+
+
+def test_personal_data_in_output_blocks():
+    assert rules("Your PAN ABCPE1234F is linked.")["NO_PII_IN_OUTPUT"] is Severity.BLOCK

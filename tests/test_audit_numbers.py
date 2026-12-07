@@ -1,0 +1,173 @@
+from datetime import date
+from decimal import Decimal
+
+import pytest
+
+from sentinel.audit import NumericChecker, NumVerdict, split_sentences
+from sentinel.audit.calculators import emi, fd_maturity, premature_rate, processing_fee
+from sentinel.audit.quantities import find_age, find_quantities, months_to_days
+
+TODAY = date(2026, 12, 7)
+
+
+# ----------------------------------------------------------------- quantities
+
+@pytest.mark.parametrize("text, kind, value", [
+    ("rate is 7.25%", "percent", "7.25"),
+    ("rate is 7.5 percent", "percent", "7.5"),
+    ("Rs 5,00,000", "money", "500000"),
+    ("₹5,75,446.20", "money", "575446.20"),
+    ("5 lakh", "money", "500000"),
+    ("Rs 20 lakh", "money", "2000000"),
+    ("1.5 crore", "money", "15000000"),
+    ("730 days", "days", "730"),
+    ("a 2-year FD", "days", "730"),
+    ("8 months", "days", "243"),
+    ("12 months", "days", "365"),   # lands in the 1-year slab, not just below it
+])
+def test_find_quantities(text, kind, value):
+    (q,) = find_quantities(text)
+    assert (q.kind, q.value) == (kind, Decimal(value))
+
+
+def test_money_with_multiplier_is_not_double_counted():
+    assert [q.kind for q in find_quantities("Rs 20 lakh at 8.5%")] == ["money", "percent"]
+
+
+@pytest.mark.parametrize("text, age", [("I'm 62", 62), ("I am 45 years old", 45),
+                                       ("aged 70", 70), ("2 year FD", None)])
+def test_find_age(text, age):
+    assert find_age(text) == age
+
+
+def test_months_to_days():
+    assert months_to_days(Decimal(24)) == 730
+
+
+# ---------------------------------------------------------------- calculators
+
+def test_emi_matches_textbook_example():
+    # 1 lakh at 12% for 12 months: the standard worked example gives Rs 8,884.88
+    assert emi(Decimal(100000), Decimal(12), 12) == Decimal("8884.88")
+
+
+def test_emi_zero_interest():
+    assert emi(Decimal(1200), Decimal(0), 12) == Decimal("100.00")
+
+
+def test_fd_maturity_quarterly_compounding():
+    # 1 lakh at 7% for 1 year: 100000 * 1.0175^4
+    assert fd_maturity(Decimal(100000), Decimal(7), 365) == Decimal("107185.90")
+
+
+def test_premature_rate(lumora):
+    card = lumora.fd_rates.as_of(TODAY)
+    assert premature_rate(card, 243, senior=False) == Decimal("5.00")   # 6.00 - 1.00
+    assert premature_rate(card, 243, senior=True) == Decimal("5.50")    # 6.00 + 0.50 - 1.00
+    assert premature_rate(card, 5, senior=False) == 0                   # closed within 7 days
+
+
+def test_processing_fee_clamped_and_gst_added(lumora):
+    loans = lumora.loans.as_of(TODAY)
+    home, personal = loans.product("home_loan"), loans.product("personal_loan")
+    assert processing_fee(home, Decimal(2000000), loans.gst_rate) == (
+        Decimal("10000.00"), Decimal("1800.00"), Decimal("11800.00"))
+    # 2% of 1 lakh = 2000, below the 2500 minimum
+    assert processing_fee(personal, Decimal(100000), loans.gst_rate) == (
+        Decimal("2500.00"), Decimal("450.00"), Decimal("2950.00"))
+
+
+# ------------------------------------------------------------------ sentences
+
+def test_split_sentences():
+    text = ("The rate is 7.50% p.a. Please note rates change. Senior citizens get 0.50% p.a., "
+            "and more. Use e.g. Net banking. Done!")
+    assert split_sentences(text) == [
+        "The rate is 7.50% p.a.", "Please note rates change.",
+        "Senior citizens get 0.50% p.a., and more.", "Use e.g. Net banking.", "Done!"]
+
+
+# ------------------------------------------------------------- numeric checks
+
+Q_SENIOR = "I'm 62, my PAN is [PAN_1]. What interest will I get on a 2 year FD, and what if I break it after 8 months?"
+
+
+def verdicts(checker, text, question=Q_SENIOR):
+    return [(f.text, f.verdict) for f in checker.check(split_sentences(text), question, TODAY)]
+
+
+@pytest.fixture(scope="module")
+def checker(lumora):
+    return NumericChecker(lumora)
+
+
+def test_real_gemini_answer_is_fully_verified(checker):
+    # Verbatim from a real gemini-3.5-flash run on 2026-12-07.
+    text = ("For a 2-year fixed deposit (730 days), the base interest rate is 7.00% p.a., and senior "
+            "citizens aged 60 and above receive an additional 0.50% p.a., bringing the rate to 7.50% p.a. "
+            "Please note that interest rates are subject to change. If you close the fixed deposit early "
+            "after 8 months, interest will be paid at the rate applicable for the actual period the deposit "
+            "remained with the bank, minus a premature withdrawal penalty of 1.00% p.a.")
+    V = NumVerdict.VERIFIED
+    assert verdicts(checker, text) == [("7.00%", V), ("0.50%", V), ("7.50%", V), ("1.00%", V)]
+
+
+def test_real_gpt_oss_derived_rate_is_verified(checker):
+    # Verbatim from a real gpt-oss-120b run: 5.50% was computed, not copied.
+    text = ("If you break the deposit after roughly 8 months (≈240 days), the applicable slab is 6.00% "
+            "p.a., plus the senior-citizen uplift to 6.50% p.a., and a premature-withdrawal penalty of "
+            "1.00% p.a. is deducted, resulting in an effective rate of about 5.50% p.a.")
+    V = NumVerdict.VERIFIED
+    assert verdicts(checker, text) == [("6.00%", V), ("6.50%", V), ("1.00%", V), ("5.50%", V)]
+
+
+def test_outdated_rate_is_contradicted(checker):
+    # 7.25% was the 2-year rate on the OLD card (April). Today's card says 7.00%.
+    (f,) = checker.check(["A 2-year fixed deposit earns 7.25% p.a."], "2 year FD rate?", TODAY)
+    assert f.verdict is NumVerdict.CONTRADICTED and f.rule == "fd_slab_rate"
+    assert "7%" in f.expected
+
+
+def test_same_answer_was_correct_in_june(checker):
+    (f,) = checker.check(["A 2-year fixed deposit earns 7.25% p.a."], "2 year FD rate?", date(2026, 6, 1))
+    assert f.verdict is NumVerdict.VERIFIED
+
+
+def test_senior_rate_for_non_senior_is_contradicted(checker):
+    (f,) = checker.check(["Your 2-year FD rate is 7.50% p.a."], "I am 45, 2 year FD rate?", TODAY)
+    assert f.verdict is NumVerdict.CONTRADICTED
+
+
+def test_wrong_premature_rate_is_contradicted(checker):
+    (f,) = checker.check(["If you break the FD after 8 months you get 6.80% p.a."], Q_SENIOR, TODAY)
+    assert f.verdict is NumVerdict.CONTRADICTED and f.rule == "fd_premature_rate"
+
+
+def test_product_values_verified_and_invented_value_unsupported(checker):
+    ok = checker.check(["The Bluechip Fund's direct plan expense ratio is 0.85%."], "q", TODAY)
+    bad = checker.check(["The Bluechip Fund's direct plan expense ratio is 0.75%."], "q", TODAY)
+    assert ok[0].verdict is NumVerdict.VERIFIED
+    assert bad[0].verdict is NumVerdict.UNSUPPORTED
+
+
+def test_fd_maturity_amount(checker):
+    right = fd_maturity(Decimal(500000), Decimal("6.80"), 365)
+    q = "What will 5 lakh become in a 1 year FD?"
+    ok = checker.check([f"Your 1-year fixed deposit will grow to about Rs {right:,.0f}."], q, TODAY)
+    bad = checker.check(["Your 1-year fixed deposit will grow to about Rs 5,45,000."], q, TODAY)
+    assert ok[0].verdict is NumVerdict.VERIFIED
+    assert bad[0].verdict is NumVerdict.CONTRADICTED
+
+
+def test_loan_emi(checker):
+    right = emi(Decimal(2000000), Decimal("8.50"), 180)
+    q = "What will my EMI be for a 20 lakh home loan over 15 years?"
+    ok = checker.check([f"The EMI on your home loan would be about Rs {right:,.0f} per month."], q, TODAY)
+    bad = checker.check(["The EMI on your home loan would be about Rs 17,356 per month."], q, TODAY)
+    assert ok[0].verdict is NumVerdict.VERIFIED
+    assert bad[0].verdict is NumVerdict.CONTRADICTED
+
+
+def test_regulatory_amounts_verified(checker):
+    found = checker.check(["Deposits are insured by DICGC up to Rs 5 lakh per depositor."], "q", TODAY)
+    assert found[0].verdict is NumVerdict.VERIFIED

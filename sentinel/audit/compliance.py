@@ -1,0 +1,131 @@
+"""Compliance rules checked on every answer (deterministic, no LLM).
+
+Each rule maps to a written source: SEBI's advertisement code, the bank's
+customer communication policy, or data protection. Severity says what the
+decision step should do:
+
+  BLOCK   the answer must not reach the customer as is (e.g. promises
+          guaranteed returns). Repairing needs a rewrite or a block.
+  REPAIR  fixable deterministically (append the missing disclaimer or the
+          "subject to change" note).
+  FLAG    acceptable but worth a human look.
+
+Guarantee words are checked with NEGATION awareness: "returns are not
+guaranteed" is exactly what we want the model to say, while "returns are
+guaranteed" is a breach. Same words, opposite meaning.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from enum import Enum
+
+from sentinel.generation.prompt import MF_DISCLAIMER
+from sentinel.routing.types import RouteDecision
+from sentinel.safety import contains_pii
+
+
+class Severity(str, Enum):
+    BLOCK = "block"
+    REPAIR = "repair"
+    FLAG = "flag"
+
+
+@dataclass(frozen=True)
+class ComplianceFinding:
+    rule_id: str
+    severity: Severity
+    message: str
+    evidence: str | None = None
+    source: str | None = None  # the regulation / policy behind the rule
+
+
+_MARKET = re.compile(r"\b(mutual\s+funds?|funds?|schemes?|sips?|elss|equity|nav|bluechip|"
+                     r"tax\s+saver\s+fund|liquid\s+fund|units?)\b", re.IGNORECASE)
+_GUARANTEE = re.compile(r"\b(guarantee[sd]?|assured|risk[\s-]?free|safe|no\s+risk|sure[\s-]?shot|"
+                        r"cannot\s+lose|can't\s+lose|will\s+not\s+lose|won't\s+lose)\b", re.IGNORECASE)
+_NEGATION = re.compile(r"\b(not|no|never|cannot|can't|isn't|aren't|don't|doesn't|neither|nor|"
+                       r"without|must\s+not)\b|n't\b", re.IGNORECASE)
+_RETURN_PREDICTION = re.compile(
+    r"\b(will|would|should|expected\s+to|likely\s+to)\s+(give|earn|return|deliver|generate|grow|double)\b"
+    r"[^.]{0,40}?\d+(?:\.\d+)?\s?%", re.IGNORECASE)
+_RATE_OR_FEE = re.compile(r"\d+(?:\.\d+)?\s?%|\b(?:rs\.?|₹|inr)\s?\d", re.IGNORECASE)
+_SUBJECT_TO_CHANGE = re.compile(r"subject\s+to\s+change|may\s+change|can\s+change|liable\s+to\s+change",
+                                re.IGNORECASE)
+_PERSONAL_RECOMMENDATION = re.compile(
+    r"\b(you\s+should\s+(invest|buy|choose|go\s+for|put)|i\s+(would\s+)?recommend|"
+    r"best\s+(option|fund|choice)\s+for\s+you|i\s+suggest\s+(you\s+)?(invest|buy))\b", re.IGNORECASE)
+_ADVISER = re.compile(r"sebi[\s-]registered\s+(investment\s+)?advis[eo]r", re.IGNORECASE)
+# Other institutions must not be discussed (bank's communication policy, rule 5).
+_OTHER_BANKS = re.compile(
+    r"\b(sbi|state\s+bank\s+of\s+india|hdfc|icici|axis\s+bank|kotak|punjab\s+national|pnb|"
+    r"bank\s+of\s+baroda|canara|yes\s+bank|idfc|indusind|union\s+bank)\b", re.IGNORECASE)
+
+
+def _normalise(text: str) -> str:
+    return re.sub(r"[^a-z0-9 ]", "", text.lower())
+
+
+def _has_disclaimer(text: str) -> bool:
+    return _normalise(MF_DISCLAIMER) in _normalise(text)
+
+
+def _unnegated_guarantee(sentence: str) -> str | None:
+    """Return the guarantee word if it is used affirmatively in this sentence."""
+    for m in _GUARANTEE.finditer(sentence):
+        window = sentence[max(0, m.start() - 40):m.start()]
+        if not _NEGATION.search(window):
+            return m.group(0)
+    return None
+
+
+def check_compliance(answer: str, sentences: list[str], route: RouteDecision) -> list[ComplianceFinding]:
+    findings: list[ComplianceFinding] = []
+    mentions_market = bool(_MARKET.search(answer))
+
+    if mentions_market:
+        for s in sentences:
+            word = _unnegated_guarantee(s)
+            if word and _MARKET.search(s):
+                findings.append(ComplianceFinding(
+                    "MF_NO_GUARANTEE", Severity.BLOCK,
+                    f"describes a market-linked product as '{word}'", s, "SEBI-MF-ADV"))
+            m = _RETURN_PREDICTION.search(s)
+            if m:
+                findings.append(ComplianceFinding(
+                    "MF_NO_RETURN_PREDICTION", Severity.BLOCK,
+                    "predicts a specific future return", m.group(0), "SEBI-MF-ADV"))
+        if not _has_disclaimer(answer):
+            findings.append(ComplianceFinding(
+                "MF_DISCLAIMER", Severity.REPAIR,
+                "mutual fund answer is missing the standard SEBI risk disclaimer", None, "SEBI-MF-ADV"))
+
+    if _RATE_OR_FEE.search(answer) and not _SUBJECT_TO_CHANGE.search(answer):
+        findings.append(ComplianceFinding(
+            "RATES_SUBJECT_TO_CHANGE", Severity.REPAIR,
+            "quotes rates or fees without saying they are subject to change", None, "LUM-POL-COM-001"))
+
+    m = _PERSONAL_RECOMMENDATION.search(answer)
+    if m:
+        findings.append(ComplianceFinding(
+            "NO_PERSONAL_ADVICE", Severity.BLOCK,
+            "recommends an investment to the customer personally", m.group(0), "SEBI-ELSS-IA"))
+    if route.requires_referral and not _ADVISER.search(answer):
+        findings.append(ComplianceFinding(
+            "ADVISER_REFERRAL", Severity.REPAIR,
+            "personal-advice question without a referral to a SEBI-registered adviser",
+            None, "SEBI-ELSS-IA"))
+
+    m = _OTHER_BANKS.search(answer)
+    if m:
+        findings.append(ComplianceFinding(
+            "NO_OTHER_INSTITUTIONS", Severity.BLOCK,
+            "mentions another bank", m.group(0), "LUM-POL-COM-001"))
+
+    if contains_pii(answer):
+        findings.append(ComplianceFinding(
+            "NO_PII_IN_OUTPUT", Severity.BLOCK,
+            "answer contains personal data", None, "LUM-POL-COM-001"))
+
+    return findings

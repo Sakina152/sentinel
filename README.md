@@ -20,7 +20,8 @@ the institution's own data and the RBI/SEBI rules, and decides whether to
       (97.6% action accuracy on 42 held-out questions)
 - [x] Parallel generation (Gemini 3.5 Flash + gpt-oss-120b) with JSON answers citing sources per claim
 - [x] Pipeline orchestrator with per-stage timings (`scripts/ask.py`)
-- [ ] Audit agent (claim extraction, NLI grounding, numeric checks, consistency)
+- [x] Audit, deterministic part: sentence split, Indian-format quantities, 3 exact calculators, context-aware number checks, compliance rules
+- [ ] Audit: NLI grounding, model consistency, decision + repair (LangGraph), audit log
 - [ ] Compliance rules engine, decision policy, audit log
 - [ ] Evaluation harness
 - [ ] Dashboard (chat + live audit trace, reviewer console, metrics)
