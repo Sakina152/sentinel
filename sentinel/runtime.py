@@ -14,6 +14,11 @@ T = TypeVar("T")
 
 
 def run(coro: Coroutine[Any, Any, T]) -> T:
+    # The Windows console defaults to cp1252, which can't print many characters
+    # models produce (e.g. narrow no-break spaces). Print UTF-8 instead.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     if sys.platform == "win32":
         return asyncio.run(coro, loop_factory=asyncio.SelectorEventLoop)
     return asyncio.run(coro)

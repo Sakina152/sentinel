@@ -18,6 +18,8 @@ the institution's own data and the RBI/SEBI rules, and decides whether to
 - [x] PII masking for Indian IDs (PAN, Aadhaar/Verhoeff, cards/Luhn, phone, email, UPI, account)
 - [x] Router: hard rules → kNN over labelled examples → LLM fallback only when unsure
       (97.6% action accuracy on 42 held-out questions)
+- [x] Parallel generation (Gemini 3.5 Flash + gpt-oss-120b) with JSON answers citing sources per claim
+- [x] Pipeline orchestrator with per-stage timings (`scripts/ask.py`)
 - [ ] Audit agent (claim extraction, NLI grounding, numeric checks, consistency)
 - [ ] Compliance rules engine, decision policy, audit log
 - [ ] Evaluation harness
@@ -47,6 +49,11 @@ Load the knowledge base into Supabase and try a search (needs `SUPABASE_DB_URL`)
 On Windows the embedding model needs the latest
 [Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe)
 (onnxruntime requires `msvcp140.dll` 14.40+).
+
+Run a question through the pipeline (needs keys + Supabase):
+```bash
+.venv/Scripts/python scripts/ask.py "I am 62, what rate do I get on a 2 year FD?"
+```
 
 Try both models live (needs keys):
 ```bash

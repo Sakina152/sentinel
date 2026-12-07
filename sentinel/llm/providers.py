@@ -32,6 +32,7 @@ class GeminiClient:
                 system_instruction=request.system,
                 temperature=request.temperature,
                 max_output_tokens=request.max_output_tokens,
+                response_mime_type="application/json" if request.json_output else None,
             ),
         )
         return response.text or ""
@@ -51,11 +52,13 @@ class GroqClient:
             messages.append({"role": "system", "content": request.system})
         messages.append({"role": "user", "content": request.prompt})
 
+        extra = {"response_format": {"type": "json_object"}} if request.json_output else {}
         response = await self._client.chat.completions.create(
             model=self._model,
             messages=messages,
             temperature=request.temperature,
             max_tokens=request.max_output_tokens,
+            **extra,
         )
         return response.choices[0].message.content or ""
 

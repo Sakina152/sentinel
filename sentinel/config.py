@@ -17,10 +17,10 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash"
     groq_api_key: str = ""
-    groq_model: str = "llama-3.3-70b-versatile"
-    model_timeout_s: float = Field(default=20.0, gt=0)
+    groq_model: str = "openai/gpt-oss-120b"
+    model_timeout_s: float = Field(default=30.0, gt=0)
 
     # Router fallback: only used when the example-based classifier is unsure.
     # A small, fast model on Groq, because its latency adds to the customer's wait.

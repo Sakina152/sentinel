@@ -17,6 +17,7 @@ class LLMRequest:
     system: str | None = None
     temperature: float = 0.2
     max_output_tokens: int = 1024
+    json_output: bool = False  # ask the provider for a JSON-only reply
 
 
 class LLMClient(Protocol):
