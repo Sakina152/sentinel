@@ -11,24 +11,27 @@ the institution's own data and the RBI/SEBI rules, and decides whether to
 > Work in progress. This README grows as each part is built.
 
 ## Status
-- [x] Provider-agnostic LLM interface (Gemini; gpt-oss and Qwen via Groq)
+- [x] Provider-agnostic LLM interface (Gemini; gpt-oss and Qwen via Groq), with retries for temporary
+      errors, a record/replay answer cache (eval re-runs use no API quota) and per-call token usage
 - [x] Concurrent fan-out with per-model timeouts and failure isolation
 - [x] Versioned, validated knowledge base for a fictional demo bank (Lumora Bank)
 - [x] Embeddings (local bge-small) + hybrid search (pgvector + full-text, RRF), date-aware
 - [x] PII masking for Indian IDs (PAN, Aadhaar/Verhoeff, cards/Luhn, phone, email, UPI, account)
 - [x] Router: hard rules → kNN over labelled examples → LLM fallback only when unsure
       (97.6% action accuracy on 42 held-out questions)
-- [x] Parallel generation (Gemini 3.5 Flash + gpt-oss-120b) with JSON answers citing sources per claim
+- [x] Parallel generation (Gemini 3.5 Flash-Lite + gpt-oss-120b) with JSON answers citing sources per claim
 - [x] Pipeline orchestrator with per-stage timings (`scripts/ask.py`)
 - [x] Audit, deterministic part: sentence split, Indian-format quantities, 3 exact calculators, context-aware number checks, compliance rules
 - [x] Audit, NLI grounding: per-sentence supported / contradicted / not-mentioned with a local
       DeBERTa-v3-xsmall cross-encoder (ONNX, int8: 86 MB, ~12–15 ms per pair on CPU),
       relevance-filtered sources, thresholds chosen by cross-validation (held-out macro-F1 0.79)
-- [ ] Audit: model consistency, decision + repair (LangGraph), audit log
+- [x] Audit agent (LangGraph): compares the two models, picks the best answer, fixes wording by code,
+      repairs real errors once with a third model (Qwen) and re-audits → allow / repair / flag / block
+- [x] Append-only audit log in Postgres (triggers reject UPDATE / DELETE / TRUNCATE), PII-masked, one row per question
 - [x] Evaluation set: 200 hand-written held-out questions (13 categories, 25/75 dev/test), every expected
       fact recomputed from the versioned KB; planted-error generator (7 kinds); metrics with Wilson 95% CIs.
       Deterministic audit alone catches 73.1% of planted errors on the test split
-- [ ] Evaluation harness: full run (Sentinel vs single model), once the audit workflow is wired in
+- [ ] Evaluation harness: full run (Sentinel vs single model) on free tiers, using the answer cache
 - [ ] Dashboard (chat + live audit trace, reviewer console, metrics)
 - [ ] Docker, CI, deployment
 
@@ -63,10 +66,13 @@ into `models/nli/`, and prints size / RAM / latency), then re-check the threshol
 .venv/Scripts/python scripts/calibrate_nli.py
 ```
 
-Run a question through the pipeline (needs keys + Supabase):
+Run a question through the pipeline (needs keys + Supabase). It prints both answers, the audit
+trace, the decision, token usage and the audit-log row id:
 ```bash
 .venv/Scripts/python scripts/ask.py "I am 62, what rate do I get on a 2 year FD?"
 ```
+Set `LLM_CACHE_MODE=record` to save model answers under `.cache/llm/`, and `replay` to re-run
+without calling the APIs.
 
 Try both models live (needs keys):
 ```bash

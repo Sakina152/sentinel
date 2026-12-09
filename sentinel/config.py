@@ -17,9 +17,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     gemini_api_key: str = ""
-    # gemini-3.5-flash is deprecated: Google auto-routes it to 3.6 (found 2026-12-09).
-    # Pin the model that is actually served, so logs and cost reports name it correctly.
-    gemini_model: str = "gemini-3.6-flash"
+    # gemini-3.5-flash is deprecated: Google auto-routes it to 3.6 (found 2026-12-09), whose
+    # free tier allows only 20 requests/day. Flash-Lite keeps a usable free quota.
+    gemini_model: str = "gemini-3.5-flash-lite"
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-120b"
     model_timeout_s: float = Field(default=30.0, gt=0)
