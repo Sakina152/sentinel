@@ -270,3 +270,35 @@ def test_a_stated_difference_between_named_products_is_verified(checker):
     assert checker.check(answer, "q?", D1)[-1].verdict is NumVerdict.VERIFIED
     answer[1] = "So the Prestige Card costs Rs 2,600 more per year, before GST."
     assert checker.check(answer, "q?", D1)[-1].verdict is not NumVerdict.VERIFIED
+
+
+# Fix 2e: the customer's age decides the slab rate in both directions (2 year card on D1: 7.00 / 7.50 senior).
+
+@pytest.mark.parametrize("question", ["Two year FD rate for someone aged 64?", "2 year FD rate for senior citizens?"])
+def test_known_senior_given_the_base_rate_is_contradicted(checker, question):
+    # Dev planted error date_trap-003: "a 2 year fixed deposit earns 7.25%" (the base rate) for a 64-year-old.
+    (f,) = checker.check(["A 2 year fixed deposit earns 7.00% per annum."], question, D1)
+    assert (f.verdict, f.expected) == (NumVerdict.CONTRADICTED, "7.5%")
+    (f,) = checker.check(["A 2 year fixed deposit earns 7.50% per annum."], question, D1)
+    assert f.verdict is NumVerdict.VERIFIED
+
+
+def test_known_senior_premature_rate_uses_the_senior_slab(checker):
+    # Dev planted error product_fd-019: 62-year-old, 800 days held, penalty applied to the base rate.
+    q = "A 62 year old closes a fresh 3 year deposit after 800 days. Which rate is paid?"
+    s = "After the 1.00% penalty on a deposit held 800 days, the rate paid is {}% per annum."
+    assert checker.check([s.format("6.00")], q, D1)[1].verdict is NumVerdict.CONTRADICTED
+    assert checker.check([s.format("6.50")], q, D1)[1].verdict is NumVerdict.VERIFIED
+
+
+def test_known_senior_may_still_be_told_the_base_rate_when_it_says_so(checker):
+    s = "The base rate for a 2 year fixed deposit is 7.00% per annum."
+    assert checker.check([s], "Two year FD rate for someone aged 64?", D1)[0].verdict is NumVerdict.VERIFIED
+
+
+def test_unknown_age_gets_the_senior_rate_only_when_the_sentence_says_senior(checker):
+    # Dev planted error product_fd-014: "A 5 year deposit earns 7.00%" (the senior rate), age never given.
+    q = "Maturity amount for 3 lakh kept for 5 years?"
+    assert checker.check(["A 5 year deposit earns 7.00% per annum."], q, D1)[0].verdict is NumVerdict.CONTRADICTED
+    s = "Senior citizens get 7.00% per annum on a 5 year deposit."
+    assert checker.check([s], q, D1)[0].verdict is NumVerdict.VERIFIED

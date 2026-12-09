@@ -59,6 +59,7 @@ _LOAN = re.compile(r"\b(loan|emi|instal+ments?)\b", re.IGNORECASE)
 _EMI = re.compile(r"\b(emi|instal+ments?|monthly\s+payments?|per\s+month|each\s+month)\b", re.IGNORECASE)
 _FEE = re.compile(r"\b(processing|fee|charges?)\b", re.IGNORECASE)
 _COMPARE = re.compile(r"\b(more|less|cheaper|costlier|difference|higher|lower|than|saves?)\b", re.IGNORECASE)
+_BASE = re.compile(r"\b(base|regular|general|standard|normal|non-senior)\b", re.IGNORECASE)
 _SENIOR = re.compile(r"\bsenior\b", re.IGNORECASE)
 
 MONEY_TOLERANCE = Decimal("0.005")  # 0.5%: banks round per quarter, models round differently
@@ -195,6 +196,22 @@ def _is_difference(value: Decimal, products: list[_Product]) -> bool:
     return False
 
 
+def _slab_seniors(sentence: str, percents: list[Quantity], gt: _GroundTruth,
+                  allowed: tuple[bool, ...], known_senior: bool) -> tuple[bool, ...]:
+    """Which slab rate (base, senior) a sentence's FD rate may be.
+
+    The age decides it both ways. A senior customer told one rate must get the senior rate,
+    unless the sentence says it's the base rate or states both. A customer of unknown age
+    gets the base rate, unless the sentence says the rate is for seniors.
+    """
+    if allowed == (False,):
+        return allowed
+    if known_senior:
+        rates = {_pct(q.value) for q in percents} - gt.constants
+        return (False, True) if _BASE.search(sentence) or len(rates) > 1 else (True,)
+    return (False, True) if _SENIOR.search(sentence) else (False,)
+
+
 def _loan_for(text: str, loans: list[LoanProduct]) -> LoanProduct | None:
     low = text.lower()
     for p in loans:
@@ -212,6 +229,7 @@ class NumericChecker:
         age = find_age(question)
         # If the customer's age is known and under 60, only the base rate is valid.
         senior_options = (False,) if age is not None and age < 60 else (False, True)
+        known_senior = (age is not None and age >= 60) or bool(_SENIOR.search(question))
 
         q_quantities = find_quantities(question)
         principal = next((q.value for q in of_kind(q_quantities, "money")), _bare_amount(question))
@@ -232,8 +250,10 @@ class NumericChecker:
             seen += [p for p in named if p not in seen]
             qs = find_quantities(sentence)
             days = [int(q.value) for q in of_kind(qs, "days")]
-            for q in of_kind(qs, "percent"):
-                findings.append(self._check_percent(idx, q, sentence, days, gt, senior_options, topic, scope))
+            percents = of_kind(qs, "percent")
+            seniors = _slab_seniors(sentence, percents, gt, senior_options, known_senior)
+            for q in percents:
+                findings.append(self._check_percent(idx, q, sentence, days, gt, seniors, topic, scope))
             for q in of_kind(qs, "money"):
                 if _COMPARE.search(sentence) and _is_difference(q.value, seen):
                     findings.append(NumericFinding(idx, q.text, "money", NumVerdict.VERIFIED, "product_difference"))
