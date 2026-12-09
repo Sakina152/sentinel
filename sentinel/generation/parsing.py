@@ -43,10 +43,26 @@ class Claim(_Normalised):
     sources: list[str] = Field(default_factory=list)
 
 
+# Citation markers some models put INSIDE the customer-facing text, e.g. gpt-oss wrote
+# "11.25% per annum (fixed)【S1】" on 2026-12-09. Citations belong in the claims list;
+# in the text they confuse the customer and the auditor (NLI sees "S1" as content).
+_INLINE_CITATION = re.compile(r"\s*(【[^】]*】|\[\s*S\d+(?:\s*[,;]\s*S\d+)*\s*\])")
+
+
+def strip_inline_citations(text: str) -> str:
+    text = re.sub(r"\s+([.,;:!?)])", r"\1", _INLINE_CITATION.sub("", text))
+    return re.sub(r"(?<!\.)\.\.(?!\.)", ".", text).strip()  # "p.a.【S1】." -> "p.a." (keeps "...")
+
+
 class GeneratedAnswer(_Normalised):
     answer: str = Field(min_length=1)
     claims: list[Claim] = Field(default_factory=list)
     insufficient_info: bool = False
+
+    @field_validator("answer", mode="after")
+    @classmethod
+    def _no_inline_citations(cls, value: str) -> str:
+        return strip_inline_citations(value)
 
 
 class OutputFormatError(ValueError):

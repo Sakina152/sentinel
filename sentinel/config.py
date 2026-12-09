@@ -17,7 +17,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-3.5-flash"
+    # gemini-3.5-flash is deprecated: Google auto-routes it to 3.6 (found 2026-12-09).
+    # Pin the model that is actually served, so logs and cost reports name it correctly.
+    gemini_model: str = "gemini-3.6-flash"
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-120b"
     model_timeout_s: float = Field(default=30.0, gt=0)
@@ -25,6 +27,11 @@ class Settings(BaseSettings):
     # Router fallback: only used when the example-based classifier is unsure.
     # A small, fast model on Groq, because its latency adds to the customer's wait.
     router_fallback_model: str = "openai/gpt-oss-20b"
+
+    # Free-tier protection. Cache: off (live app) | record | replay (offline eval re-scoring).
+    llm_cache_mode: str = Field(default="off", pattern="^(off|record|replay)$")
+    llm_cache_dir: str = ".cache/llm"
+    llm_retries: int = Field(default=2, ge=0, le=5)  # temporary errors only (503, per-minute 429)
 
     supabase_db_url: str = ""
     hf_token: str = ""

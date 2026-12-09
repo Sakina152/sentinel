@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Sequence
 
-from sentinel.llm.base import LLMClient, LLMRequest
+from sentinel.llm.base import LLMClient, LLMRequest, Usage, complete
 
 
 class CallStatus(str, Enum):
@@ -34,6 +34,10 @@ class ModelAnswer:
     text: str | None
     latency_ms: float
     error: str | None = None
+    usage: Usage | None = None
+    model_version: str | None = None
+    cached: bool = False
+    recorded_latency_ms: float | None = None  # live latency of a replayed (cached) answer
 
     @property
     def ok(self) -> bool:
@@ -48,7 +52,7 @@ async def _call_one(client: LLMClient, request: LLMRequest, timeout_s: float) ->
     start = time.perf_counter()
     try:
         async with asyncio.timeout(timeout_s):
-            text = await client.generate(request)
+            result = await complete(client, request)
     except TimeoutError:
         return ModelAnswer(client.name, CallStatus.TIMEOUT, None, _elapsed_ms(start),
                            f"no response within {timeout_s}s")
@@ -56,10 +60,12 @@ async def _call_one(client: LLMClient, request: LLMRequest, timeout_s: float) ->
         return ModelAnswer(client.name, CallStatus.ERROR, None, _elapsed_ms(start),
                            f"{type(exc).__name__}: {exc}")
 
-    if not text or not text.strip():
+    if not result.text or not result.text.strip():
         return ModelAnswer(client.name, CallStatus.ERROR, None, _elapsed_ms(start),
-                           "empty response")
-    return ModelAnswer(client.name, CallStatus.OK, text, _elapsed_ms(start))
+                           "empty response", usage=result.usage)
+    return ModelAnswer(client.name, CallStatus.OK, result.text, _elapsed_ms(start),
+                       usage=result.usage, model_version=result.model_version, cached=result.cached,
+                       recorded_latency_ms=result.recorded_latency_ms)
 
 
 async def fan_out(

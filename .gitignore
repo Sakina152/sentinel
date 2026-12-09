@@ -18,6 +18,7 @@ __pycache__/
 
 # Models / data caches
 models/
+.cache/
 *.onnx
 
 # OS / editor

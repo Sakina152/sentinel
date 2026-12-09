@@ -1,9 +1,12 @@
 """Concrete LLM providers.
 
 The two answering models come from different model families (Google's
-Gemini and Meta's Llama, served by Groq). Models trained differently are
-less likely to make the same mistake, so disagreement between them is a
-useful warning signal for the audit agent.
+Gemini and OpenAI's open-weight gpt-oss, served by Groq). Models trained
+differently are less likely to make the same mistake, so disagreement
+between them is a useful warning signal for the audit agent.
+
+Each provider implements `complete()` (text + token usage + the model version
+actually served) and `generate()` (text only, for simple callers).
 
 SDKs are imported inside __init__ so tests can run without network access.
 """
@@ -11,7 +14,11 @@ SDKs are imported inside __init__ so tests can run without network access.
 from __future__ import annotations
 
 from sentinel.config import Settings
-from sentinel.llm.base import LLMClient, LLMRequest
+from sentinel.llm.base import LLMClient, LLMRequest, LLMResult, Usage
+
+
+def _int(value) -> int:
+    return int(value or 0)
 
 
 class GeminiClient:
@@ -22,7 +29,7 @@ class GeminiClient:
         self._model = model
         self.name = f"gemini:{model}"
 
-    async def generate(self, request: LLMRequest) -> str:
+    async def complete(self, request: LLMRequest) -> LLMResult:
         from google.genai import types
 
         response = await self._client.aio.models.generate_content(
@@ -35,7 +42,15 @@ class GeminiClient:
                 response_mime_type="application/json" if request.json_output else None,
             ),
         )
-        return response.text or ""
+        u = response.usage_metadata
+        usage = None
+        if u is not None:
+            thoughts = _int(u.thoughts_token_count)
+            usage = Usage(_int(u.prompt_token_count), _int(u.candidates_token_count) + thoughts, thoughts)
+        return LLMResult(response.text or "", usage, getattr(response, "model_version", None))
+
+    async def generate(self, request: LLMRequest) -> str:
+        return (await self.complete(request)).text
 
 
 class GroqClient:
@@ -46,7 +61,7 @@ class GroqClient:
         self._model = model
         self.name = f"groq:{model}"
 
-    async def generate(self, request: LLMRequest) -> str:
+    async def complete(self, request: LLMRequest) -> LLMResult:
         messages = []
         if request.system:
             messages.append({"role": "system", "content": request.system})
@@ -60,7 +75,16 @@ class GroqClient:
             max_tokens=request.max_output_tokens,
             **extra,
         )
-        return response.choices[0].message.content or ""
+        u = response.usage
+        usage = None
+        if u is not None:
+            details = getattr(u, "completion_tokens_details", None)
+            reasoning = _int(getattr(details, "reasoning_tokens", 0)) if details else 0
+            usage = Usage(_int(u.prompt_tokens), _int(u.completion_tokens), reasoning)
+        return LLMResult(response.choices[0].message.content or "", usage, getattr(response, "model", None))
+
+    async def generate(self, request: LLMRequest) -> str:
+        return (await self.complete(request)).text
 
 
 class MissingAPIKeyError(RuntimeError):
