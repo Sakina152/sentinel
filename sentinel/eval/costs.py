@@ -22,9 +22,16 @@ class Price:
     checked: str            # YYYY-MM-DD
 
 
-# Filled in once the prices are confirmed (see SESSION_B_NOTES.md, B5). Until then a
-# cost report fails loudly instead of inventing numbers.
-PRICES: dict[str, Price] = {}
+_GROQ = "https://console.groq.com/docs/models (Supported Models, price per 1M tokens)"
+
+# Official list prices only. A model missing here makes a cost report fail loudly
+# instead of inventing a number. Gemini: see SESSION_B_NOTES.md (B6), pending the user's choice.
+PRICES: dict[str, Price] = {
+    "openai/gpt-oss-120b": Price(Decimal("0.33"), Decimal("0.71"), _GROQ, "2026-12-09"),
+    "openai/gpt-oss-20b": Price(Decimal("0.17"), Decimal("0.36"), _GROQ, "2026-12-09"),
+    # Listed by Groq as a Preview model ("may be discontinued at short notice").
+    "qwen/qwen3.8-27b": Price(Decimal("0.80"), Decimal("4.00"), _GROQ + ", Preview Models", "2026-12-09"),
+}
 
 
 class MissingPriceError(KeyError):
