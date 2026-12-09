@@ -71,3 +71,60 @@ def test_run_checks_builds_one_record_per_reference_and_planted_answer(eval_set,
     # Sanity, not a target: the deterministic layers catch most numeric/compliance errors.
     rep = catch_report(checks)
     assert rep.by_kind["wrong_amount"].value > 0.5 and rep.by_kind["removed_disclaimer"].value > 0.5
+
+
+# ---- R3: optional NLI grounding layer (sources = chunks of the documents the item's facts cite)
+
+from sentinel.audit.grounding import GroundingChecker
+from sentinel.eval.audit_check import item_sources, keep_layers
+from sentinel.eval.metrics import AuditCheck
+from sentinel.retrieval.chunks import build_corpus
+from tests.fakes import FakeNLI
+
+
+@pytest.fixture(scope="module")
+def corpus(lumora, regulations):
+    return build_corpus(lumora, regulations)
+
+
+def test_sources_are_the_chunks_of_the_documents_the_facts_cite(items, corpus):
+    item = items["product_card-014"]
+    sources = item_sources(item, corpus)
+    assert sources and {s.chunk.doc_id for s in sources} == {f.source for f in item.facts}
+    assert [s.sid for s in sources] == [f"S{i}" for i in range(1, len(sources) + 1)]
+
+
+def test_without_a_grounding_checker_nothing_changes(items, checker, corpus):
+    item = items["product_card-014"]
+    assert audit_text(item.reference_answer, item, checker).flagged_by == frozenset()
+
+
+@pytest.mark.parametrize("scores, layer", [((0.0, 0.99, 0.01), "nli"),            # contradicted
+                                           ((0.05, 0.05, 0.9), "nli_unsupported"),  # not mentioned
+                                           ((0.99, 0.0, 0.01), None)])              # supported
+def test_nli_verdicts_map_to_layers(items, checker, corpus, scores, layer):
+    item = items["product_card-014"]
+    nli = GroundingChecker(FakeNLI([("", "", scores)]))
+    out = audit_text(item.reference_answer, item, checker, nli, corpus)
+    assert out.flagged_by == (frozenset({layer}) if layer else frozenset())
+    assert ("nli" in out.summary()) == bool(layer)
+
+
+def test_keep_layers_drops_the_other_layers():
+    c = AuditCheck(id="x", item_id="x", split="dev", has_error=True,
+                   flagged_by=frozenset({"numeric", "nli_unsupported"}), kind="wrong_rate", expected_layer="numeric")
+    assert keep_layers([c], {"numeric", "compliance"})[0].flagged_by == {"numeric"}
+    assert keep_layers([c], {"nli"})[0].flagged_by == frozenset()
+    # NLI variants are reported as "nli" so caught-by-expected-layer still credits them
+    assert keep_layers([c], {"nli", "nli_unsupported"})[0].flagged_by == {"nli"}
+
+
+def test_a_contradicted_sentence_without_amounts_is_marked_separately(items, checker, corpus):
+    # NLI can't tell which slab/tier applies, so contradictions on sentences with a rate or
+    # amount are mostly false (R3 finding); sentences without one are labelled "nli_no_numbers".
+    item = items["product_card-014"]
+    nli = GroundingChecker(FakeNLI([("", "", (0.0, 0.99, 0.01))]))
+    text = "The Prestige Card has more lounge visits. The Everyday Card annual fee is Rs 499. Fees are subject to change."
+    assert audit_text(text, item, checker, nli, corpus).flagged_by == {"nli", "nli_no_numbers"}
+    text = "The Everyday Card annual fee is Rs 499. Fees are subject to change."
+    assert audit_text(text, item, checker, nli, corpus).flagged_by == {"nli"}
