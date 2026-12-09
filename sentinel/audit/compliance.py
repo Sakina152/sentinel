@@ -53,6 +53,14 @@ _RETURN_PREDICTION = re.compile(
     r"\b(will|would|should|expected\s+to|likely\s+to)\s+(give|earn|return|deliver|generate|grow|double)\b"
     r"[^.]{0,40}?\d+(?:\.\d+)?\s?%", re.IGNORECASE)
 _RATE_OR_FEE = re.compile(r"\d+(?:\.\d+)?\s?%|\b(?:rs\.?|₹|inr)\s?\d", re.IGNORECASE)
+# Amounts fixed by regulators, not by the bank, so they need no "subject to change" note:
+# the DICGC deposit insurance cover and RBI's Rs 100/day compensation for late UPI reversals.
+_REGULATORY_AMOUNTS = [
+    (re.compile(r"\b(dicgc|deposit\s+insurance|insured)\b", re.IGNORECASE),
+     re.compile(r"(?:rs\.?|₹|inr)\s?(?:5\s?lakh|5,00,000|500,000|500000)\b", re.IGNORECASE)),
+    (re.compile(r"\bcompensation\b", re.IGNORECASE),
+     re.compile(r"(?:rs\.?|₹|inr)\s?100\b", re.IGNORECASE)),
+]
 _SUBJECT_TO_CHANGE = re.compile(r"subject\s+to\s+change|may\s+change|can\s+change|liable\s+to\s+change",
                                 re.IGNORECASE)
 _PERSONAL_RECOMMENDATION = re.compile(
@@ -71,6 +79,13 @@ def _normalise(text: str) -> str:
 
 def _has_disclaimer(text: str) -> bool:
     return _normalise(MF_DISCLAIMER) in _normalise(text)
+
+
+def _without_regulatory_amounts(sentence: str) -> str:
+    for context, amount in _REGULATORY_AMOUNTS:
+        if context.search(sentence):
+            sentence = amount.sub("", sentence)
+    return sentence
 
 
 def _unnegated_guarantee(sentence: str) -> str | None:
@@ -105,7 +120,8 @@ def check_compliance(answer: str, sentences: list[str], route: RouteDecision) ->
                 "MF_DISCLAIMER", Severity.REPAIR,
                 "mutual fund answer is missing the standard SEBI risk disclaimer", None, "SEBI-MF-ADV"))
 
-    if _RATE_OR_FEE.search(answer) and not _SUBJECT_TO_CHANGE.search(answer):
+    quotes_rate = any(_RATE_OR_FEE.search(_without_regulatory_amounts(s)) for s in sentences or [answer])
+    if quotes_rate and not _SUBJECT_TO_CHANGE.search(answer):
         findings.append(ComplianceFinding(
             "RATES_SUBJECT_TO_CHANGE", Severity.REPAIR,
             "quotes rates or fees without saying they are subject to change", None, "LUM-POL-COM-001"))

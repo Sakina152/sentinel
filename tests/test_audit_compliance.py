@@ -92,3 +92,23 @@ def test_pronoun_sentence_after_a_non_fund_sentence_is_not_an_mf_breach():
     answer = ("Deposits are insured by DICGC up to Rs 5 lakh. It is safe up to that limit. "
               f"The Bluechip Fund is market-linked. {MF_DISCLAIMER} Rates are subject to change.")
     assert "MF_NO_GUARANTEE" not in rules(answer)
+
+
+# Fix 2g-ii: regulatory amounts are set by DICGC / RBI, not bank rates, so no "subject to change" note.
+
+@pytest.mark.parametrize("answer", [
+    "Bank deposits are insured by DICGC up to Rs 5 lakh per depositor per bank.",
+    "Deposit insurance covers up to Rs 5,00,000 per depositor.",
+    "If the reversal is late, the bank must pay compensation of Rs 100 per day of delay.",
+])
+def test_regulatory_amounts_do_not_need_subject_to_change(answer):
+    assert "RATES_SUBJECT_TO_CHANGE" not in rules(answer)
+
+
+@pytest.mark.parametrize("answer", [
+    "DICGC insures up to Rs 5 lakh, and a 2 year FD earns 7.00%.",   # a bank rate beside the constant
+    "The processing fee is Rs 100.",                                  # Rs 100 that isn't compensation
+    "Insurance cover on the Prestige Card costs Rs 5 lakh.",          # not DICGC / deposit insurance
+])
+def test_bank_rates_and_fees_still_need_subject_to_change(answer):
+    assert rules(answer)["RATES_SUBJECT_TO_CHANGE"] is Severity.REPAIR
