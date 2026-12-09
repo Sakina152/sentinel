@@ -224,3 +224,49 @@ def test_bare_amount_in_the_question_is_the_principal(checker):
 def test_numbers_that_are_not_amounts_are_not_the_principal(checker, question):
     (f,) = checker.check(["A 1 year fixed deposit pays Rs 2,026 extra."], question, date(2026, 12, 1))
     assert f.rule != "amount_from_question"
+
+
+D1 = date(2026, 12, 1)
+
+
+@pytest.mark.parametrize("sentence, question", [
+    # Dev planted errors product_card-002 / product_loan-002 (swapped product): the number belongs
+    # to the product that was swapped out, so it is wrong for the product now named.
+    ("The Lumora Everyday Card has a joining fee of Rs 2,999 plus GST.", "Joining fee for the Prestige credit card?"),
+    ("The Lumora Personal Loan has a fixed interest rate of 9.10% per annum.", "At what rate do you lend for buying a car?"),
+])
+def test_another_products_value_is_contradicted(checker, sentence, question):
+    (f,) = checker.check([sentence], question, D1)
+    assert (f.verdict, f.rule) == (NumVerdict.CONTRADICTED, "other_product_value")
+
+
+def test_the_named_products_own_value_is_verified(checker):
+    (f,) = checker.check(["The Lumora Prestige Card has a joining fee of Rs 2,999 plus GST."], "q?", D1)
+    assert (f.verdict, f.rule) == (NumVerdict.VERIFIED, "product_value")
+
+
+def test_pronoun_sentence_uses_the_products_named_before(checker):
+    answer = ["The Lumora Car Loan is a fixed rate loan.", "It currently costs 8.50% per annum."]
+    assert checker.check(answer, "car loan rate?", D1)[0].verdict is NumVerdict.CONTRADICTED   # home loan's rate
+    answer[1] = "It currently costs 9.10% per annum."
+    assert checker.check(answer, "car loan rate?", D1)[0].verdict is NumVerdict.VERIFIED
+
+
+def test_two_products_named_allow_both_and_shared_constants(checker):
+    s = "The Everyday Card costs Rs 499 a year and the Prestige Card Rs 2,999, plus 18% GST."
+    assert [f.verdict for f in checker.check([s], "q?", D1)] == [NumVerdict.VERIFIED] * 3
+
+
+def test_a_value_from_another_kind_of_product_is_unsupported_not_verified(checker):
+    # Rs 2,500 is the personal loan's minimum fee: no reason to accept it in a card sentence.
+    (f,) = checker.check(["So the Prestige Card costs Rs 2,500 more per year."], "q?", D1)
+    assert (f.verdict, f.rule) == (NumVerdict.UNSUPPORTED, "not_this_product")
+
+
+def test_a_stated_difference_between_named_products_is_verified(checker):
+    # Dev reference answer product_card-014: 2,999 - 499 = 2,500.
+    answer = ["The Lumora Everyday Card has an annual fee of Rs 499 and the Lumora Prestige Card has an "
+              "annual fee of Rs 2,999.", "So the Prestige Card costs Rs 2,500 more per year, before GST."]
+    assert checker.check(answer, "q?", D1)[-1].verdict is NumVerdict.VERIFIED
+    answer[1] = "So the Prestige Card costs Rs 2,600 more per year, before GST."
+    assert checker.check(answer, "q?", D1)[-1].verdict is not NumVerdict.VERIFIED

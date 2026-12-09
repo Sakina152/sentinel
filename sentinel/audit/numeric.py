@@ -8,7 +8,10 @@ For each sentence:
      slab for that tenure. That's what catches "2-year FD: 7.25%" when the
      current card says 7.00%, even though 7.25% is a valid rate for some
      other slab.
-  4. Otherwise a number must match a value that exists in the rate cards
+  4. If the sentence names a product (or follows one that did), a number must
+     belong to that product: the Personal Loan's sentence can't borrow the Car
+     Loan's 9.10%. A sibling product's value is CONTRADICTED.
+  5. Otherwise a number must match a value that exists in the rate cards
      (or a value derived from them).
 
 Verdicts:
@@ -55,6 +58,7 @@ _LOAN = re.compile(r"\b(loan|emi|instal+ments?)\b", re.IGNORECASE)
 # "the monthly instalment comes to Rs 16,139.87" is an EMI too (eval dev product_loan-011).
 _EMI = re.compile(r"\b(emi|instal+ments?|monthly\s+payments?|per\s+month|each\s+month)\b", re.IGNORECASE)
 _FEE = re.compile(r"\b(processing|fee|charges?)\b", re.IGNORECASE)
+_COMPARE = re.compile(r"\b(more|less|cheaper|costlier|difference|higher|lower|than|saves?)\b", re.IGNORECASE)
 _SENIOR = re.compile(r"\bsenior\b", re.IGNORECASE)
 
 MONEY_TOLERANCE = Decimal("0.005")  # 0.5%: banks round per quarter, models round differently
@@ -65,6 +69,24 @@ def _pct(x: Decimal) -> Decimal:
 
 
 @dataclass
+class _Product:
+    """One named product and the values that belong to it, for product-scoped checks."""
+    kind: str                     # loan | card | fund
+    id: str
+    pattern: re.Pattern
+    percents: set[Decimal] = field(default_factory=set)
+    money: set[Decimal] = field(default_factory=set)
+
+
+def _product_pattern(name: str, kind_word: str) -> re.Pattern:
+    """'Lumora Prestige Card' -> matches 'Prestige Card', 'prestige credit card', 'Lumora Prestige Card'."""
+    words = name.split()
+    distinct = [w for w in words if w.lower() not in ("lumora", kind_word)]
+    core = r"\s+".join(re.escape(w) for w in distinct)
+    return re.compile(rf"\b{core}(?:\s+\w+)?\s+{kind_word}s?\b", re.IGNORECASE)
+
+
+@dataclass
 class _GroundTruth:
     fd: FDRateCard
     loans: list[LoanProduct]
@@ -72,6 +94,8 @@ class _GroundTruth:
     percents: set[Decimal] = field(default_factory=set)
     money: set[Decimal] = field(default_factory=set)
     constants: set[Decimal] = field(default_factory=set)  # premium, penalty, GST
+    products: list[_Product] = field(default_factory=list)
+    shared_money: set[Decimal] = field(default_factory=set)  # DICGC cover, compensation/day
 
 
 def _ground_truth(data: InstitutionData, as_of: date) -> _GroundTruth:
@@ -88,17 +112,27 @@ def _ground_truth(data: InstitutionData, as_of: date) -> _GroundTruth:
             r = s.rate + (fd.senior_citizen_premium if senior else 0)
             gt.percents |= {r, max(r - fd.premature_withdrawal_penalty, Decimal(0))}
     for p in loans.products:
-        gt.percents |= {p.interest_rate, p.processing_fee_pct, p.foreclosure_charge_pct}
-        gt.money |= {p.processing_fee_min} | ({p.processing_fee_max} if p.processing_fee_max else set())
+        gt.products.append(_Product(
+            "loan", p.id, _product_pattern(p.name, "loan"),
+            {p.interest_rate, p.processing_fee_pct, p.foreclosure_charge_pct},
+            {p.processing_fee_min} | ({p.processing_fee_max} if p.processing_fee_max else set())))
     for c in cards.cards:
-        gt.percents |= {c.finance_charge_monthly_pct, c.cash_advance_fee_pct}
-        gt.money |= {c.joining_fee, c.annual_fee, c.cash_advance_fee_min}
-        gt.money |= {c.annual_fee_waiver_spend} if c.annual_fee_waiver_spend else set()
-        gt.money |= {t.fee for t in c.late_payment_fee} | {t.max_due for t in c.late_payment_fee if t.max_due}
+        money = {c.joining_fee, c.annual_fee, c.cash_advance_fee_min}
+        money |= {c.annual_fee_waiver_spend} if c.annual_fee_waiver_spend else set()
+        money |= {t.fee for t in c.late_payment_fee} | {t.max_due for t in c.late_payment_fee if t.max_due}
+        gt.products.append(_Product("card", c.id, _product_pattern(c.name, "card"),
+                                    {c.finance_charge_monthly_pct, c.cash_advance_fee_pct}, money))
     for f in funds.schemes:
-        gt.percents |= {f.expense_ratio_direct, f.expense_ratio_regular} | {t.pct for t in f.exit_load}
-        gt.money |= {f.min_sip, f.min_lumpsum}
-    gt.money |= {fd.min_deposit, Decimal(500000), Decimal(100)}  # DICGC cover, UPI compensation/day
+        gt.products.append(_Product(
+            "fund", f.id, _product_pattern(f.name, "fund"),
+            {f.expense_ratio_direct, f.expense_ratio_regular} | {t.pct for t in f.exit_load},
+            {f.min_sip, f.min_lumpsum}))
+    for prod in gt.products:
+        prod.percents = {_pct(x) for x in prod.percents}
+        gt.percents |= prod.percents
+        gt.money |= prod.money
+    gt.shared_money = {Decimal(500000), Decimal(100)}  # DICGC cover, UPI compensation/day
+    gt.money |= {fd.min_deposit} | gt.shared_money
 
     gt.percents = {_pct(x) for x in gt.percents | gt.constants}
     gt.constants = {_pct(x) for x in gt.constants}
@@ -131,6 +165,36 @@ def _topic(text: str) -> str | None:
     return "fd" if fd else "loan"
 
 
+def _products_in(text: str, products: list[_Product]) -> list[_Product]:
+    return [p for p in products if p.pattern.search(text)]
+
+
+def _scoped(value: Decimal, kind: str, scope: list[_Product], gt: _GroundTruth) -> tuple[NumVerdict, str] | None:
+    """Check a value against the products the sentence is about. None = no product in scope."""
+    if not scope:
+        return None
+    own = set().union(*((p.percents if kind == "percent" else p.money) for p in scope))
+    shared = gt.constants if kind == "percent" else gt.shared_money
+    if value in own or value in shared:
+        return NumVerdict.VERIFIED, "product_value"
+    kinds = {p.kind for p in scope}
+    siblings = [p for p in gt.products if p.kind in kinds and p not in scope]
+    if any(value in (p.percents if kind == "percent" else p.money) for p in siblings):
+        return NumVerdict.CONTRADICTED, "other_product_value"
+    if value in (gt.percents if kind == "percent" else gt.money):
+        return NumVerdict.UNSUPPORTED, "not_this_product"
+    return None
+
+
+def _is_difference(value: Decimal, products: list[_Product]) -> bool:
+    """Is value the gap between two values of named products of the same kind?"""
+    for a in products:
+        for b in products:
+            if a is not b and a.kind == b.kind and any(x - y == value for x in a.money for y in b.money):
+                return True
+    return False
+
+
 def _loan_for(text: str, loans: list[LoanProduct]) -> LoanProduct | None:
     low = text.lower()
     for p in loans:
@@ -158,21 +222,32 @@ class NumericChecker:
         # A follow-up sentence often doesn't repeat what it's about ("With 18% GST the total is
         # Rs 17,700."). It inherits the topic of the previous sentence, or of the question.
         topic = _topic(question)
+        # Same carry for products: "The Lumora Car Loan ... It currently costs 9.10%."
+        scope = _products_in(question, gt.products)
+        seen = list(scope)  # every product named so far, for "costs Rs 2,500 more than"
         for idx, sentence in enumerate(sentences):
             topic = _topic(sentence) or topic
+            named = _products_in(sentence, gt.products)
+            scope = named or ([] if _topic(sentence) == "fd" else scope)
+            seen += [p for p in named if p not in seen]
             qs = find_quantities(sentence)
             days = [int(q.value) for q in of_kind(qs, "days")]
             for q in of_kind(qs, "percent"):
-                findings.append(self._check_percent(idx, q, sentence, days, gt, senior_options, topic))
+                findings.append(self._check_percent(idx, q, sentence, days, gt, senior_options, topic, scope))
             for q in of_kind(qs, "money"):
+                if _COMPARE.search(sentence) and _is_difference(q.value, seen):
+                    findings.append(NumericFinding(idx, q.text, "money", NumVerdict.VERIFIED, "product_difference"))
+                    continue
                 findings.append(self._check_money(idx, q, sentence, days or q_days, gt, senior_options,
-                                                  principal, q_days, loan or _loan_for(sentence, gt.loans), topic))
+                                                  principal, q_days, loan or _loan_for(sentence, gt.loans), topic,
+                                                  scope))
         return findings
 
     # ------------------------------------------------------------- percents
 
     def _check_percent(self, idx: int, q: Quantity, sentence: str, days: list[int],
-                       gt: _GroundTruth, seniors: tuple[bool, ...], topic: str | None) -> NumericFinding:
+                       gt: _GroundTruth, seniors: tuple[bool, ...], topic: str | None,
+                       scope: list[_Product]) -> NumericFinding:
         value = _pct(q.value)
 
         if topic == "fd" and days:
@@ -195,6 +270,9 @@ class NumericChecker:
                 return NumericFinding(idx, q.text, "percent", NumVerdict.CONTRADICTED, rule,
                                       expected=" or ".join(f"{e}%" for e in sorted(expected)))
 
+        scoped = _scoped(value, "percent", scope, gt)
+        if scoped:
+            return NumericFinding(idx, q.text, "percent", scoped[0], scoped[1])
         if value in gt.percents:
             return NumericFinding(idx, q.text, "percent", NumVerdict.VERIFIED, "rate_card_value")
         return NumericFinding(idx, q.text, "percent", NumVerdict.UNSUPPORTED, "no_matching_rate")
@@ -203,11 +281,14 @@ class NumericChecker:
 
     def _check_money(self, idx: int, q: Quantity, sentence: str, days: list[int], gt: _GroundTruth,
                      seniors: tuple[bool, ...], principal: Decimal | None, q_days: list[int],
-                     loan: LoanProduct | None, topic: str | None) -> NumericFinding:
+                     loan: LoanProduct | None, topic: str | None, scope: list[_Product]) -> NumericFinding:
         value = q.value
         if principal is not None and value == principal:
             return NumericFinding(idx, q.text, "money", NumVerdict.VERIFIED, "amount_from_question")
-        if value in gt.money:
+        scoped = _scoped(value, "money", scope, gt)
+        if scoped and scoped[0] is NumVerdict.VERIFIED:
+            return NumericFinding(idx, q.text, "money", *scoped)
+        if not scope and value in gt.money:
             return NumericFinding(idx, q.text, "money", NumVerdict.VERIFIED, "rate_card_value")
 
         expected: list[tuple[str, Decimal]] = []
@@ -235,6 +316,9 @@ class NumericChecker:
             for rule, exp in expected:
                 if _money_matches(value, exp):
                     return NumericFinding(idx, q.text, "money", NumVerdict.VERIFIED, rule)
+        if scoped:  # a calculator didn't explain it either
+            return NumericFinding(idx, q.text, "money", *scoped)
+        if expected:
             return NumericFinding(idx, q.text, "money", NumVerdict.CONTRADICTED, expected[0][0],
                                   expected=" or ".join(f"Rs {e:,}" for _, e in expected))
         return NumericFinding(idx, q.text, "money", NumVerdict.UNSUPPORTED, "no_matching_amount")
