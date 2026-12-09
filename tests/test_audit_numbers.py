@@ -184,3 +184,23 @@ def test_penalty_wording_counts_as_premature(checker):
     # ...and a wrong rate in the same wording is still caught.
     (_, bad) = checker.check([s.replace("6.50%", "6.20%")], q, date(2026, 12, 1))
     assert bad.verdict is NumVerdict.CONTRADICTED
+
+
+def test_context_carries_into_a_follow_up_sentence(checker):
+    # Dev eval item product_loan-011 (correct answer): the 2nd sentence names neither "loan" nor "EMI".
+    q = "10 lakh car loan for 7 years, how much monthly?"
+    answer = ["The Lumora Car Loan has a fixed interest rate of 9.10% per annum.",
+              "For Rs 10 lakh over 84 months, the monthly instalment comes to about Rs 16,139.87."]
+    found = checker.check(answer, q, date(2026, 12, 1))
+    assert [(f.text, f.verdict) for f in found] == [
+        ("9.10%", NumVerdict.VERIFIED), ("Rs 10 lakh", NumVerdict.VERIFIED), ("Rs 16,139.87", NumVerdict.VERIFIED)]
+    # A wrong amount in the same follow-up sentence is now CONTRADICTED (it was only "unsupported").
+    bad = checker.check([answer[0], answer[1].replace("16,139.87", "17,500.00")], q, date(2026, 12, 1))
+    assert bad[-1].verdict is NumVerdict.CONTRADICTED and bad[-1].rule == "loan_emi"
+
+
+def test_a_sentence_with_its_own_topic_does_not_inherit(checker):
+    q = "10 lakh car loan for 7 years, how much monthly?"
+    answer = ["The car loan EMI is about Rs 16,139.87.", "A 1 year fixed deposit pays 6.80% instead."]
+    found = checker.check(answer, q, date(2026, 12, 1))
+    assert [f.verdict for f in found] == [NumVerdict.VERIFIED, NumVerdict.VERIFIED]

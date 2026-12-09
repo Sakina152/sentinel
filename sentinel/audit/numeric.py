@@ -51,8 +51,9 @@ _FD = re.compile(r"\b(fixed\s+deposits?|fds?|deposits?|term\s+deposits?)\b", re.
 # "penalty" / "reduced rate" also signal early closure: "after the 1.00% penalty ... 6.50%" (eval dev product_fd-019).
 _PREMATURE = re.compile(r"\b(break|breaking|premature|prematurely|early|before\s+maturity|"
                         r"close|closed|closes|closing|withdraw\w*|penalty|reduced\s+rate)\b", re.IGNORECASE)
-_LOAN = re.compile(r"\b(loan|emi)\b", re.IGNORECASE)
-_EMI = re.compile(r"\bemi\b", re.IGNORECASE)
+_LOAN = re.compile(r"\b(loan|emi|instal+ments?)\b", re.IGNORECASE)
+# "the monthly instalment comes to Rs 16,139.87" is an EMI too (eval dev product_loan-011).
+_EMI = re.compile(r"\b(emi|instal+ments?|monthly\s+payments?|per\s+month|each\s+month)\b", re.IGNORECASE)
 _FEE = re.compile(r"\b(processing|fee|charges?)\b", re.IGNORECASE)
 _SENIOR = re.compile(r"\bsenior\b", re.IGNORECASE)
 
@@ -110,6 +111,14 @@ def _money_matches(value: Decimal, expected: Decimal) -> bool:
     return abs(value - expected) / expected <= MONEY_TOLERANCE
 
 
+def _topic(text: str) -> str | None:
+    """'fd' or 'loan' if the text says which; None if it says neither (or both)."""
+    fd, loan = bool(_FD.search(text)), bool(_LOAN.search(text))
+    if fd == loan:
+        return None
+    return "fd" if fd else "loan"
+
+
 def _loan_for(text: str, loans: list[LoanProduct]) -> LoanProduct | None:
     low = text.lower()
     for p in loans:
@@ -134,23 +143,27 @@ class NumericChecker:
         loan = _loan_for(question, gt.loans)
 
         findings: list[NumericFinding] = []
+        # A follow-up sentence often doesn't repeat what it's about ("With 18% GST the total is
+        # Rs 17,700."). It inherits the topic of the previous sentence, or of the question.
+        topic = _topic(question)
         for idx, sentence in enumerate(sentences):
+            topic = _topic(sentence) or topic
             qs = find_quantities(sentence)
             days = [int(q.value) for q in of_kind(qs, "days")]
             for q in of_kind(qs, "percent"):
-                findings.append(self._check_percent(idx, q, sentence, days, gt, senior_options))
+                findings.append(self._check_percent(idx, q, sentence, days, gt, senior_options, topic))
             for q in of_kind(qs, "money"):
                 findings.append(self._check_money(idx, q, sentence, days or q_days, gt, senior_options,
-                                                  principal, q_days, loan or _loan_for(sentence, gt.loans)))
+                                                  principal, q_days, loan or _loan_for(sentence, gt.loans), topic))
         return findings
 
     # ------------------------------------------------------------- percents
 
     def _check_percent(self, idx: int, q: Quantity, sentence: str, days: list[int],
-                       gt: _GroundTruth, seniors: tuple[bool, ...]) -> NumericFinding:
+                       gt: _GroundTruth, seniors: tuple[bool, ...], topic: str | None) -> NumericFinding:
         value = _pct(q.value)
 
-        if _FD.search(sentence) and days:
+        if topic == "fd" and days:
             premature = bool(_PREMATURE.search(sentence))
             expected: set[Decimal] = set()
             for d in days:
@@ -178,7 +191,7 @@ class NumericChecker:
 
     def _check_money(self, idx: int, q: Quantity, sentence: str, days: list[int], gt: _GroundTruth,
                      seniors: tuple[bool, ...], principal: Decimal | None, q_days: list[int],
-                     loan: LoanProduct | None) -> NumericFinding:
+                     loan: LoanProduct | None, topic: str | None) -> NumericFinding:
         value = q.value
         if principal is not None and value == principal:
             return NumericFinding(idx, q.text, "money", NumVerdict.VERIFIED, "amount_from_question")
@@ -186,15 +199,18 @@ class NumericChecker:
             return NumericFinding(idx, q.text, "money", NumVerdict.VERIFIED, "rate_card_value")
 
         expected: list[tuple[str, Decimal]] = []
-        if principal is not None and loan and _LOAN.search(sentence):
-            if _EMI.search(sentence) and q_days:
+        if principal is not None and loan and topic == "loan":
+            says_emi, says_fee = bool(_EMI.search(sentence)), bool(_FEE.search(sentence))
+            if not (says_emi or says_fee):  # carried context ("the total is Rs 17,700"): either may apply
+                says_emi = says_fee = True
+            if says_emi and q_days:
                 months = round(q_days[0] * 12 / 365)
                 expected.append(("loan_emi", emi(principal, loan.interest_rate, months)))
-            if _FEE.search(sentence):
+            if says_fee:
                 fee, gst, total = processing_fee(loan, principal, gt.loan_gst)
                 expected += [("processing_fee", fee), ("processing_fee_gst", gst),
                              ("processing_fee_total", total)]
-        elif principal is not None and _FD.search(sentence) and days and not _PREMATURE.search(sentence):
+        elif principal is not None and topic == "fd" and days and not _PREMATURE.search(sentence):
             for d in days:
                 for senior in seniors:
                     try:
