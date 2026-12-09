@@ -24,9 +24,18 @@ class Price:
 
 _GROQ = "https://console.groq.com/docs/models (Supported Models, price per 1M tokens)"
 
+_GEMINI = "https://aistudio.google.com/docs/pricing (Gemini 3.6 Flash, paid tier, standard)"
+# Google retired gemini-3.5-flash: requests to it are auto-routed to gemini-3.6-flash
+# (https://aistudio.google.com/docs/models/gemini-3.5-flash), so both names bill as 3.6 Flash.
+# We use the regular price from 2027-01-01 ($1.50 / $7.50), not the introductory
+# $0.75 / $3.75 that ends 2026-12-31 (user's choice: the eval will run after that date).
+_GEMINI_36 = Price(Decimal("1.50"), Decimal("7.50"), _GEMINI, "2026-12-09")
+
 # Official list prices only. A model missing here makes a cost report fail loudly
-# instead of inventing a number. Gemini: see SESSION_B_NOTES.md (B6), pending the user's choice.
+# instead of inventing a number.
 PRICES: dict[str, Price] = {
+    "gemini-3.6-flash": _GEMINI_36,
+    "gemini-3.5-flash": _GEMINI_36,  # auto-routed to 3.6 Flash by Google
     "openai/gpt-oss-120b": Price(Decimal("0.33"), Decimal("0.71"), _GROQ, "2026-12-09"),
     "openai/gpt-oss-20b": Price(Decimal("0.17"), Decimal("0.36"), _GROQ, "2026-12-09"),
     # Listed by Groq as a Preview model ("may be discontinued at short notice").

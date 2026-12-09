@@ -220,3 +220,11 @@ def test_missing_price_shows_in_the_table_instead_of_a_guess():
     assert rows[0].cost_usd is None
     table = to_markdown(rows)
     assert "price missing" in table and table.count("\n") == 2
+
+
+def test_every_default_model_in_the_settings_has_a_price():
+    # Switching a model in sentinel/config.py without a price would break cost reports.
+    from sentinel.config import Settings
+    from sentinel.eval.costs import PRICES
+    defaults = {f.default for name, f in Settings.model_fields.items() if name.endswith("_model")}
+    assert defaults and defaults <= set(PRICES)
