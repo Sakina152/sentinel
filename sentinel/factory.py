@@ -6,6 +6,10 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import AsyncIterator
 
+from sentinel.audit.grounding import GroundingChecker
+from sentinel.audit.nli import OnnxNLIModel
+from sentinel.audit.numeric import NumericChecker
+from sentinel.audit.workflow import AuditWorkflow
 from sentinel.config import Settings
 from sentinel.db import connect
 from sentinel.kb import load_institution
@@ -31,9 +35,18 @@ def wrap_client(client: LLMClient, settings: Settings) -> LLMClient:
     return wrapped
 
 
+def build_auditor(settings: Settings, data, bank_name: str) -> AuditWorkflow:
+    """The audit agent: exact number checks, compliance rules, local NLI, qwen as the repair model."""
+    judge = wrap_client(GroqClient(settings.groq_api_key, settings.judge_model), settings)
+    return AuditWorkflow(numeric=NumericChecker(data), grounding=GroundingChecker(OnnxNLIModel()),
+                         judge=judge, bank_name=bank_name, judge_timeout_s=settings.model_timeout_s)
+
+
 @asynccontextmanager
-async def open_sentinel(settings: Settings, institution_id: str = "lumora_bank") -> AsyncIterator[Sentinel]:
-    institution = load_institution(DATA / "institutions" / institution_id).institution
+async def open_sentinel(settings: Settings, institution_id: str = "lumora_bank",
+                        audit: bool = True) -> AsyncIterator[Sentinel]:
+    data = load_institution(DATA / "institutions" / institution_id)
+    institution = data.institution
     clients = [wrap_client(c, settings) for c in build_answering_clients(settings)]  # fails fast if a key is missing
 
     # One embedding model in memory, shared by search and the router.
@@ -51,6 +64,7 @@ async def open_sentinel(settings: Settings, institution_id: str = "lumora_bank")
             retriever=Retriever(PgChunkStore(conn), embedder),
             answering_clients=clients,
             model_timeout_s=settings.model_timeout_s,
+            auditor=build_auditor(settings, data, institution.name) if audit else None,
         )
     finally:
         await conn.close()

@@ -66,3 +66,36 @@ async def test_redirect_and_refuse_never_call_search_or_models():
         r = await s.handle("anything")
         assert r.canned_reply and not r.candidates
         assert a.calls == [] and retriever.calls == []
+
+
+class RecordingAuditor:
+    """Stands in for the LangGraph workflow: records what the pipeline hands to the audit stage."""
+
+    def __init__(self):
+        self.calls = []
+
+    async def run(self, question, as_of, route, sources, candidates):
+        from sentinel.audit.decision import Action, Decision, Review, compare
+        from sentinel.audit.workflow import AuditOutcome
+        self.calls.append((question, as_of, [s.sid for s in sources], [c.model for c in candidates]))
+        return AuditOutcome(Decision(Action.ALLOW, "audited text", "a", Review.NONE, ["ok"]), [], compare([]), "a")
+
+
+async def test_audit_stage_gets_masked_question_sources_and_both_candidates():
+    auditor = RecordingAuditor()
+    router, retriever = FakeRouter(Intent.PRODUCT_INFO), FakeRetriever()
+    s = Sentinel(institution_id="bank", bank_name="Test Bank", router=router, retriever=retriever,
+                 answering_clients=[FakeLLM("a", reply=ANSWER), FakeLLM("b", reply=ANSWER)], model_timeout_s=1,
+                 auditor=auditor)
+    r = await s.handle("PAN ABCPE1234F. 2 year FD rate?", as_of=date(2026, 12, 7))
+    assert auditor.calls == [("PAN [PAN_1]. 2 year FD rate?", date(2026, 12, 7), ["S1"], ["a", "b"])]
+    assert r.reply == "audited text" and "audit" in r.timings_ms
+
+
+async def test_no_audit_for_canned_replies():
+    auditor = RecordingAuditor()
+    s = Sentinel(institution_id="bank", bank_name="Test Bank", router=FakeRouter(Intent.ACCOUNT_SPECIFIC),
+                 retriever=FakeRetriever(), answering_clients=[FakeLLM("a", reply=ANSWER)], model_timeout_s=1,
+                 auditor=auditor)
+    r = await s.handle("what is my balance?")
+    assert auditor.calls == [] and r.reply == r.canned_reply and r.audit is None

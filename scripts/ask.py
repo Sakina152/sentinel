@@ -43,7 +43,35 @@ async def main(question: str, as_of: date) -> None:
                 print(f"   {i}. {cl.text}  {cl.sources}")
             if c.issues:
                 print(f"  Issues for the auditor: {c.issues}")
+            if c.usage:
+                print(f"  Tokens: in {c.usage.input_tokens}, out {c.usage.output_tokens} "
+                      f"(reasoning {c.usage.reasoning_tokens})" + ("  [cached]" if c.cached else ""))
+    if r.audit:
+        _print_audit(r.audit)
     print(f"\nTimings (ms): {r.timings_ms}")
+
+
+def _print_audit(a) -> None:
+    print("\n=== AUDIT")
+    for audit in a.audits + ([a.repaired] if a.repaired else []):
+        print(f"  {audit.model}")
+        for k, sent in enumerate(audit.sentences):
+            g = next((x for x in audit.grounding if x.index == k), None)
+            nums = [f"{n.text}:{n.verdict.value}" for n in audit.numeric if n.sentence_index == k]
+            print(f"    [{g.verdict.value if g else '-':<13}] {sent[:90]}" + (f"  nums {nums}" if nums else ""))
+        for i in audit.issues:
+            print(f"    ! {i.severity.value:<8} {i.layer.value:<10} {i.code}: {i.message}")
+    c = a.consistency
+    if c.compared:
+        print(f"  Consistency: agree {c.agree}, conflict {c.conflict}, only one {c.only_one}")
+    print("  Steps: " + " -> ".join(f"{t['step']} ({t['ms']:.0f} ms)" for t in a.trace))
+    d = a.decision
+    print(f"\nDECISION: {d.action.value.upper()}  (based on {d.model}, review: {d.review.value})")
+    for reason in d.reasons:
+        print(f"  - {reason}")
+    if d.fixes_applied:
+        print(f"  fixed by code: {d.fixes_applied}")
+    print(textwrap.fill(d.text, 100, initial_indent="  > ", subsequent_indent="    "))
 
 
 if __name__ == "__main__":

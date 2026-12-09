@@ -223,3 +223,10 @@ def test_real_model_on_real_sources(onnx_model):
     ], SOURCES)
     assert [f.verdict for f in findings] == [GroundVerdict.SUPPORTED, GroundVerdict.CONTRADICTED,
                                              GroundVerdict.SKIPPED]
+
+
+def test_hedges_without_numbers_are_skipped_but_numbers_are_checked():
+    # real gpt-oss sentence, 2026-12-09
+    assert is_boilerplate("This is an approximation; the exact amount may vary based on rounding and any "
+                          "applicable fees.")
+    assert not is_boilerplate("The estimated EMI is about Rs 16,500 per month.")

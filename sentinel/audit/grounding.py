@@ -105,8 +105,17 @@ def strip_boilerplate(sentence: str) -> str:
     return text
 
 
+# Hedges about a number given elsewhere ("This is an approximation; the exact amount may vary
+# based on rounding and any applicable fees." from a real gpt-oss answer). Only skipped when the
+# sentence has NO digits, so "the estimated EMI is Rs 16,500" is still checked.
+_HEDGE = re.compile(r"\b(approximat\w*|estimate[sd]?|may\s+vary|might\s+vary|can\s+vary|"
+                    r"exact\s+(amount|figure|emi)|rounding|indicative)\b", re.IGNORECASE)
+
+
 def is_boilerplate(sentence: str) -> bool:
     if _SKIP_SENTENCE.search(sentence):
+        return True
+    if _HEDGE.search(sentence) and not re.search(r"\d", sentence):
         return True
     return len(_content_words(strip_boilerplate(sentence))) < 2
 

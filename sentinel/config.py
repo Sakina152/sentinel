@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     # A small, fast model on Groq, because its latency adds to the customer's wait.
     router_fallback_model: str = "openai/gpt-oss-20b"
 
+    # Judge / repair model: a third family (Alibaba), independent of both answering models.
+    judge_model: str = "qwen/qwen3.8-27b"
+
     # Free-tier protection. Cache: off (live app) | record | replay (offline eval re-scoring).
     llm_cache_mode: str = Field(default="off", pattern="^(off|record|replay)$")
     llm_cache_dir: str = ".cache/llm"

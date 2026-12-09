@@ -12,6 +12,9 @@ dependencies = [
     "fastembed>=0.4",
     "psycopg[binary]>=3.2",
     "pgvector>=0.3",
+    "onnxruntime>=1.17",
+    "tokenizers>=0.15",
+    "langgraph>=1.0",
 ]
 
 [project.optional-dependencies]
