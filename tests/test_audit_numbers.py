@@ -204,3 +204,23 @@ def test_a_sentence_with_its_own_topic_does_not_inherit(checker):
     answer = ["The car loan EMI is about Rs 16,139.87.", "A 1 year fixed deposit pays 6.80% instead."]
     found = checker.check(answer, q, date(2026, 12, 1))
     assert [f.verdict for f in found] == [NumVerdict.VERIFIED, NumVerdict.VERIFIED]
+
+
+def test_bare_amount_in_the_question_is_the_principal(checker):
+    # Dev eval item product_card-007: "10,000" has no "Rs", so it wasn't read as an amount at all;
+    # the answer's "Rs 10,000" only passed because it happens to equal a loan fee cap.
+    q = "If I withdraw 10,000 cash on my Everyday card, what's the fee?"
+    (f,) = checker.check(["On a Rs 10,000 withdrawal, the fee is the minimum."], q, date(2026, 12, 1))
+    assert (f.verdict, f.rule) == (NumVerdict.VERIFIED, "amount_from_question")
+
+    # Hand-made: a deposit of a bare 75,000 must be usable for the maturity calculation.
+    right = fd_maturity(Decimal(75000), Decimal("6.80"), 365)
+    q = "I want to deposit 75,000 for 1 year. What do I get back?"
+    found = checker.check([f"Your 1 year fixed deposit grows to about Rs {right:,}."], q, date(2026, 12, 1))
+    assert [(x.verdict, x.rule) for x in found] == [(NumVerdict.VERIFIED, "fd_maturity")]
+
+
+@pytest.mark.parametrize("question", ["Is 2026 a good year for FDs?", "rate for 1,000 days?", "is 7,25% right?"])
+def test_numbers_that_are_not_amounts_are_not_the_principal(checker, question):
+    (f,) = checker.check(["A 1 year fixed deposit pays Rs 2,026 extra."], question, date(2026, 12, 1))
+    assert f.rule != "amount_from_question"

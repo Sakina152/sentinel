@@ -111,6 +111,18 @@ def _money_matches(value: Decimal, expected: Decimal) -> bool:
     return abs(value - expected) / expected <= MONEY_TOLERANCE
 
 
+# Customers write "deposit 50,000" without "Rs". Only digit-grouped numbers count (so "2026"
+# isn't an amount), and not when followed by %, or a duration ("1,000 days").
+_BARE_AMOUNT = re.compile(r"(?<![\w.,])(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?)(?![\d,])"
+                          r"(?!\s*(?:%|percent|per\s?cent|days?|months?|years?|yrs?)\b)(?!\s*%)", re.IGNORECASE)
+
+
+def _bare_amount(question: str) -> Decimal | None:
+    """The first un-prefixed amount in the question, e.g. 'deposit 50,000 for 6 months' -> 50000."""
+    m = _BARE_AMOUNT.search(question)
+    return Decimal(m.group(1).replace(",", "")) if m else None
+
+
 def _topic(text: str) -> str | None:
     """'fd' or 'loan' if the text says which; None if it says neither (or both)."""
     fd, loan = bool(_FD.search(text)), bool(_LOAN.search(text))
@@ -138,7 +150,7 @@ class NumericChecker:
         senior_options = (False,) if age is not None and age < 60 else (False, True)
 
         q_quantities = find_quantities(question)
-        principal = next((q.value for q in of_kind(q_quantities, "money")), None)
+        principal = next((q.value for q in of_kind(q_quantities, "money")), _bare_amount(question))
         q_days = [int(q.value) for q in of_kind(q_quantities, "days")]
         loan = _loan_for(question, gt.loans)
 
