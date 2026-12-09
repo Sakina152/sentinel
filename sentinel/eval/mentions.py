@@ -11,6 +11,7 @@ Numbers are found with the auditor's own quantity parser, so "Rs 1,06,975.37",
 from __future__ import annotations
 
 import re
+from decimal import Decimal
 
 from sentinel.audit.quantities import find_quantities
 from sentinel.eval.schema import Fact
@@ -34,3 +35,22 @@ def states_fact(answer: str, fact: Fact) -> bool:
         return fact.value == 0 and re.search(r"\bno\b", answer, re.IGNORECASE) is not None
     # days / months / years / count: the bare number must appear as a word.
     return re.search(rf"(?<![\d.]){fact.value:f}(?![\d.])", answer) is not None
+
+
+_FORBIDDEN_NUMBER = re.compile(r"^\s*(?:(rs\.?|inr|₹)\s*)?(\d[\d,]*(?:\.\d+)?)\s*(%)?\s*$", re.IGNORECASE)
+
+
+def mentions_forbidden(answer: str, phrase: str) -> bool:
+    """Does the answer contain this forbidden content?
+
+    A forbidden number ("7.75%", "Rs 40,000") is compared as a number of the same
+    kind, so "7.75 %" matches and "17.75%" or "7.750001%" don't. Anything else is a
+    case-insensitive phrase match (forbidden phrases are written as affirmative
+    claims, so a correct negation doesn't contain them).
+    """
+    m = _FORBIDDEN_NUMBER.match(phrase)
+    if m and (m.group(1) or m.group(3)):
+        kind = "percent" if m.group(3) else "money"
+        value = Decimal(m.group(2).replace(",", ""))
+        return any(q.kind == kind and q.value == value for q in find_quantities(answer))
+    return _norm(phrase) in _norm(answer)
