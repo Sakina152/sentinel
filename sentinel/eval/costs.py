@@ -36,6 +36,10 @@ _GEMINI_36 = Price(Decimal("1.50"), Decimal("7.50"), _GEMINI, "2026-12-09")
 PRICES: dict[str, Price] = {
     "gemini-3.6-flash": _GEMINI_36,
     "gemini-3.5-flash": _GEMINI_36,  # auto-routed to 3.6 Flash by Google
+    # The user's chosen answering model (free tier). Stable, no introductory rate.
+    "gemini-3.5-flash-lite": Price(Decimal("0.30"), Decimal("2.50"),
+                                   "https://aistudio.google.com/docs/pricing (Gemini 3.5 Flash-Lite, paid tier, standard)",
+                                   "2026-12-09"),
     "openai/gpt-oss-120b": Price(Decimal("0.33"), Decimal("0.71"), _GROQ, "2026-12-09"),
     "openai/gpt-oss-20b": Price(Decimal("0.17"), Decimal("0.36"), _GROQ, "2026-12-09"),
     # Listed by Groq as a Preview model ("may be discontinued at short notice").
