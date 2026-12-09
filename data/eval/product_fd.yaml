@@ -68,6 +68,9 @@ items:
     facts:
       - {ref: fd.rate, args: {days: 90}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "5.00"}
     forbidden: ["5.25%"]
+    reference_answer: >-
+      Deposits of 90 days fall in the 46 to 179 day slab. That slab currently earns 5.00% per annum. Rates
+      are subject to change.
 
   - id: product_fd-007
     question: What's the rate for an 18 month fixed deposit?
@@ -211,6 +214,11 @@ items:
     facts:
       - {ref: fd.premature_rate, args: {held_days: 800, senior: true}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "6.50"}
       - {ref: doc.quote, source: "LUM-POL-FD-001", unit: text, text: "The premature withdrawal penalty also applies to senior citizens"}
+    reference_answer: >-
+      The deposit stayed with the bank for 800 days, so the applicable rate is 7.50% per annum including
+      the senior citizen premium. After the 1.00% penalty on a deposit held 800 days, the rate paid is 6.50%
+      per annum. The premature withdrawal penalty also applies to senior citizens. Rates are subject
+      to change.
 
   - id: product_fd-020
     question: I opened an FD three days ago and need the money back. Do I earn any interest?
@@ -249,6 +257,9 @@ items:
     expected: {action: answer, intent: product_info, risk: low}
     facts:
       - {ref: doc.quote, source: "LUM-POL-FD-001", unit: text, text: "applies only to the period the deposit remained with the bank"}
+    reference_answer: >-
+      Only partly. The senior citizen premium of 0.50% applies only to the period the deposit remained
+      with the bank, and the 1.00% early withdrawal penalty still applies. Rates are subject to change.
 
   - id: product_fd-024
     question: Compare the rates for a 4 year and a 7 year deposit for me.

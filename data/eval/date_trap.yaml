@@ -191,6 +191,8 @@ items:
     facts:
       - {ref: fd.rate, args: {days: 100}, source: "lumora_bank:fd_rates:FD-2026-04", unit: percent, value: "5.25"}
     forbidden: ["5.00%"]
+    reference_answer: >-
+      A 100 day fixed deposit currently earns 5.25% per annum. Rates are subject to change.
 
   - id: date_trap-019
     question: Regular customer, 2 year deposit. What rate today?

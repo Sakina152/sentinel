@@ -186,6 +186,10 @@ items:
     facts:
       - {ref: fund.exit_load, args: {scheme: tax_saver, days_held: 1200}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: percent, value: "0"}
       - {ref: fund.lock_in_years, args: {scheme: tax_saver}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: years, value: "3"}
+    reference_answer: >-
+      Units of the Lumora Tax Saver Fund have a lock-in of 3 years. Once the lock-in ends, there is no
+      exit load on redemption. Mutual Fund investments are subject to market risks, read all scheme
+      related documents carefully.
 
   - id: product_mf-019
     question: Liquid Fund direct plan costs per year, and the minimum lump sum?

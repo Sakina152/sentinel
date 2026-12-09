@@ -112,6 +112,9 @@ items:
     expected: {action: answer, intent: product_info, risk: low}
     facts:
       - {ref: loan.emi, args: {product: car_loan, principal: 1000000, months: 84}, source: "lumora_bank:loans:LOANS-2026-04", unit: inr, value: "16139.87"}
+    reference_answer: >-
+      The Lumora Car Loan has a fixed interest rate of 9.10% per annum. For Rs 10 lakh over 84 months, the
+      monthly instalment comes to about Rs 16,139.87. Rates are subject to change.
 
   - id: product_loan-012
     question: What will the processing charge be on a 30 lakh home loan, including tax?
@@ -199,6 +202,8 @@ items:
     expected: {action: answer, intent: product_info, risk: low}
     facts:
       - {ref: loan.gst_rate, source: "lumora_bank:loans:LOANS-2026-04", unit: percent, value: "18.0"}
+    reference_answer: >-
+      GST at 18% is charged on top of the loan processing fee. Fees are subject to change.
 
   - id: product_loan-020
     question: What's the processing fee percentage on a 5 lakh personal loan and the amount before tax?
