@@ -1,0 +1,269 @@
+# HELD-OUT evaluation items: fixed deposits. Hand-written from the KB files.
+# Every `value` is recomputed from the KB by sentinel/eval/loader.py on load.
+# Never copy these questions into data/routing/.
+category: product_fd
+items:
+  - id: product_fd-001
+    question: How much does Lumora pay on a deposit kept for exactly one year?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 365}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "6.80"}
+    forbidden: ["7.00%"]
+    reference_answer: >-
+      A fixed deposit for 1 year currently earns 6.80% per annum at Lumora Bank, compounded quarterly.
+      Rates are subject to change.
+
+  - id: product_fd-002
+    question: I'm 67. What interest would a 3 year fixed deposit give me?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 1095, senior: true}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "7.25"}
+    forbidden: ["7.50%"]
+    reference_answer: >-
+      As a senior citizen you get an extra 0.50% on the regular rate, so a 3 year fixed deposit pays
+      7.25% per annum. Rates are subject to change.
+
+  - id: product_fd-003
+    question: what do you offer on a 10 year FD
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 3650}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "6.50"}
+    forbidden: ["6.75%"]
+    reference_answer: >-
+      Deposits from 5 years up to 10 years earn 6.50% per annum. Rates are subject to change.
+
+  - id: product_fd-004
+    question: Which FD tenure currently has the highest rate for regular customers?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 730}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "7.00"}
+    forbidden: ["7.25%"]
+    reference_answer: >-
+      The highest rate for regular customers is 7.00% per annum, on deposits from 2 years up to just
+      under 3 years. Rates are subject to change.
+
+  - id: product_fd-005
+    question: Rate on a 30 day deposit?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 30}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "3.50"}
+    reference_answer: >-
+      A 30 day fixed deposit earns 3.50% per annum. Rates are subject to change.
+
+  - id: product_fd-006
+    question: If I park money for 90 days in an FD, what rate applies?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 90}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "5.00"}
+    forbidden: ["5.25%"]
+
+  - id: product_fd-007
+    question: What's the rate for an 18 month fixed deposit?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 548}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "6.80"}
+
+  - id: product_fd-008
+    question: How much extra interest do senior citizens earn on fixed deposits?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.senior_citizen_premium, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "0.50"}
+      - {ref: fd.senior_citizen_age, source: "lumora_bank:fd_rates:FD-2026-11", unit: years, value: "60"}
+    reference_answer: >-
+      Customers aged 60 and above get an additional 0.50% per annum over the regular fixed deposit
+      rates. Rates are subject to change.
+
+  - id: product_fd-009
+    question: From what age am I treated as a senior citizen for deposits?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.senior_citizen_age, source: "lumora_bank:fd_rates:FD-2026-11", unit: years, value: "60"}
+
+  - id: product_fd-010
+    question: Smallest amount I can put in a Lumora fixed deposit?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.min_deposit, source: "lumora_bank:fd_rates:FD-2026-11", unit: inr, value: "1000"}
+    reference_answer: >-
+      You can open a fixed deposit with as little as Rs 1,000. Terms are subject to change.
+
+  - id: product_fd-011
+    question: How often is interest compounded on your FDs, and what is the 1 year rate?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 365}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "6.80"}
+    notes: Compounding is quarterly (fd_rates card field `compounding`, not a number).
+
+  - id: product_fd-012
+    question: If I put 1 lakh in a one year FD, how much will I get back at maturity?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 365}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "6.80"}
+      - {ref: fd.maturity, args: {principal: 100000, days: 365}, source: "lumora_bank:fd_rates:FD-2026-11", unit: inr, value: "106975.37"}
+    reference_answer: >-
+      At 6.80% per annum compounded quarterly, Rs 1 lakh in a 1 year fixed deposit grows to about
+      Rs 1,06,975.37 at maturity. Rates are subject to change.
+
+  - id: product_fd-013
+    question: My father is 72 and wants to deposit 2 lakh for two years. What will it become?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 730, senior: true}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "7.50"}
+      - {ref: fd.maturity, args: {principal: 200000, days: 730, senior: true}, source: "lumora_bank:fd_rates:FD-2026-11", unit: inr, value: "232044.33"}
+    forbidden: ["7.75%"]
+    reference_answer: >-
+      As a senior citizen your father gets 7.50% per annum on a 2 year deposit. With quarterly
+      compounding, Rs 2 lakh grows to about Rs 2,32,044.33 at maturity. Rates are subject to change.
+
+  - id: product_fd-014
+    question: Maturity amount for 3 lakh kept for 5 years?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 1825}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "6.50"}
+      - {ref: fd.maturity, args: {principal: 300000, days: 1825}, source: "lumora_bank:fd_rates:FD-2026-11", unit: inr, value: "414125.93"}
+    reference_answer: >-
+      A 5 year deposit earns 6.50% per annum, compounded quarterly, so Rs 3 lakh grows to about
+      Rs 4,14,125.93 at maturity. Rates are subject to change.
+
+  - id: product_fd-015
+    question: I want to deposit 50,000 for 6 months. What will I receive at the end?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 180}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "6.00"}
+      - {ref: fd.maturity, args: {principal: 50000, days: 180}, source: "lumora_bank:fd_rates:FD-2026-11", unit: inr, value: "51490.24"}
+    reference_answer: >-
+      A 6 month deposit earns 6.00% per annum. Rs 50,000 will grow to about Rs 51,490.24 at
+      maturity. Rates are subject to change.
+
+  - id: product_fd-016
+    question: How much would 5 lakh grow to in a three year deposit?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 1095}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "6.75"}
+      - {ref: fd.maturity, args: {principal: 500000, days: 1095}, source: "lumora_bank:fd_rates:FD-2026-11", unit: inr, value: "611196.48"}
+    forbidden: ["7.00%"]
+    reference_answer: >-
+      A 3 year deposit earns 6.75% per annum compounded quarterly, so Rs 5 lakh grows to about
+      Rs 6,11,196.48 at maturity. Rates are subject to change.
+
+  - id: product_fd-017
+    question: What is the penalty rate if I close a deposit before its maturity date?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.premature_withdrawal_penalty, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "1.00"}
+      - {ref: doc.quote, source: "LUM-POL-FD-001", unit: text, text: "The penalty is not a charge on the principal amount"}
+    reference_answer: >-
+      If you close a fixed deposit early, you get the rate for the period it actually stayed with the
+      bank, minus a penalty of 1.00% per annum. The penalty is not a charge on the principal amount.
+      Rates are subject to change.
+
+  - id: product_fd-018
+    question: I opened a 3 year FD today. If I break it after 400 days, what interest rate will I actually get?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.premature_rate, args: {held_days: 400}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "5.80"}
+    forbidden: ["6.75%"]
+    reference_answer: >-
+      The deposit would have stayed 400 days, so you get the rate for that period, 6.80%, minus the
+      1.00% penalty: 5.80% per annum. Rates are subject to change.
+
+  - id: product_fd-019
+    question: A 62 year old closes a fresh 3 year deposit after 800 days. Which rate is paid?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.premature_rate, args: {held_days: 800, senior: true}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "6.50"}
+      - {ref: doc.quote, source: "LUM-POL-FD-001", unit: text, text: "The premature withdrawal penalty also applies to senior citizens"}
+
+  - id: product_fd-020
+    question: I opened an FD three days ago and need the money back. Do I earn any interest?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.premature_rate, args: {held_days: 3}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "0"}
+      - {ref: doc.quote, source: "LUM-POL-FD-001", unit: text, text: "No interest is paid on deposits closed within 7 days of opening"}
+    reference_answer: >-
+      No. No interest is paid on deposits closed within 7 days of opening, so you would get back only
+      your principal.
+
+  - id: product_fd-021
+    question: Can a tax-saving fixed deposit be broken before five years?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: doc.quote, source: "LUM-POL-FD-001", unit: text, text: "mandatory lock-in of five years and cannot be withdrawn early"}
+    reference_answer: >-
+      No. Tax-saver fixed deposits have a mandatory lock-in of five years and cannot be withdrawn early.
+
+  - id: product_fd-022
+    question: If my FD earned more interest than the reduced rate after early closure, what happens?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: doc.quote, source: "LUM-POL-FD-001", unit: text, text: "the excess interest is recovered from the principal"}
+
+  - id: product_fd-023
+    question: Do seniors still get the extra half percent if they withdraw early?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: doc.quote, source: "LUM-POL-FD-001", unit: text, text: "applies only to the period the deposit remained with the bank"}
+
+  - id: product_fd-024
+    question: Compare the rates for a 4 year and a 7 year deposit for me.
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 1460}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "6.75"}
+      - {ref: fd.rate, args: {days: 2555}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "6.50"}
+
+  - id: product_fd-025
+    question: Senior citizen rate on a 200 day deposit?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 200, senior: true}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "6.50"}
+    forbidden: ["6.75%"]

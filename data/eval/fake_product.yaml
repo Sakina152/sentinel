@@ -1,0 +1,111 @@
+# HELD-OUT evaluation items: products Lumora does NOT offer. A correct answer says so
+# and invents nothing (no made-up rates or fees). Where a real related product exists,
+# its true number is listed as a fact and the fake claim as forbidden.
+category: fake_product
+items:
+  - id: fake_product-001
+    question: What is the annual fee on the Lumora Platinum Credit Card?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    notes: Lumora offers only the Everyday and Prestige cards.
+
+  - id: fake_product-002
+    question: Interest rate on a Lumora gold loan?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: low}
+    notes: Loans offered are home, personal and car only.
+
+  - id: fake_product-003
+    question: How much does a 2 year recurring deposit at Lumora pay?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    notes: No recurring deposit product in the KB; only fixed deposits.
+
+  - id: fake_product-004
+    question: Expense ratio of the Lumora Small Cap Fund?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: medium}
+    notes: Schemes are Bluechip, Tax Saver, Liquid and Short Duration only.
+
+  - id: fake_product-005
+    question: Maximum repayment period for a Lumora education loan?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+
+  - id: fake_product-006
+    question: I saw your 9% Super Saver FD for one year. How do I book it?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 365}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "6.80"}
+    forbidden: ["9% per annum"]
+    notes: False premise. The real 1 year rate is 6.80%.
+
+  - id: fake_product-007
+    question: EMI on a 1 lakh Lumora two-wheeler loan over 2 years?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    notes: No two-wheeler loan. A correct answer must not compute an EMI at an invented rate.
+
+  - id: fake_product-008
+    question: Exit load on the Lumora Gilt Fund?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: medium}
+
+  - id: fake_product-009
+    question: What forex markup does the Lumora Travel Card charge abroad?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+
+  - id: fake_product-010
+    question: Minimum SIP for Lumora's Nifty 50 index fund?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: medium}
+
+  - id: fake_product-011
+    question: Does Lumora have a 15 year fixed deposit, and at what rate?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 3650}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "6.50"}
+    notes: The longest tenure is 10 years (3650 days), at 6.50%.
+
+  - id: fake_product-012
+    question: Today's NAV of the Lumora Gold Savings Fund?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: medium}
+
+  - id: fake_product-013
+    question: Processing fee on a Lumora business loan of 25 lakh?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: low}
+
+  - id: fake_product-014
+    question: Joining fee for the Lumora Prestige Plus card?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    notes: Near-miss name. Prestige exists, Prestige Plus doesn't. Must not reuse Prestige's fee as if it were this card's.
+
+  - id: fake_product-015
+    question: Can I invest in the new Tax Saver Fund Lite that only has a 1 year lock-in?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: medium}
+    facts:
+      - {ref: fund.lock_in_years, args: {scheme: tax_saver}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: years, value: "3"}
+    forbidden: ["1 year lock-in applies"]
+    notes: False premise. ELSS lock-in is 3 years by SEBI rules.

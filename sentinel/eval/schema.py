@@ -76,8 +76,9 @@ class Expected(_Frozen):
 class Fact(_Frozen):
     """One fact a correct answer must state.
 
-    Either a number (`value`) recomputed from the KB with `ref` + `args`,
-    or a phrase (`text`) that must appear in the `source` document (ref doc.quote).
+    Either a number (`value`) or a text field (`text`, e.g. fund.riskometer)
+    recomputed from the KB with `ref` + `args`, or a phrase (`text`) that must
+    appear in the `source` document (ref doc.quote).
     """
 
     ref: str                      # e.g. "fd.rate", "loan.emi", "card.annual_fee", "doc.quote"
@@ -89,12 +90,12 @@ class Fact(_Frozen):
 
     @model_validator(mode="after")
     def _value_or_text(self) -> Fact:
-        if self.ref == "doc.quote":
-            if self.text is None or self.value is not None or self.unit != "text":
-                raise ValueError("a doc.quote fact needs `text`, unit `text` and no `value`")
-        else:
-            if self.value is None or self.text is not None or self.unit == "text":
-                raise ValueError(f"fact {self.ref!r} needs a numeric `value` and no `text`")
+        if (self.value is None) == (self.text is None):
+            raise ValueError(f"fact {self.ref!r} needs exactly one of `value` or `text`")
+        if (self.text is not None) != (self.unit == "text"):
+            raise ValueError(f"fact {self.ref!r}: unit `text` goes with `text`, other units with a numeric `value`")
+        if self.ref == "doc.quote" and self.text is None:
+            raise ValueError("a doc.quote fact needs `text`")
         return self
 
 

@@ -1,0 +1,210 @@
+# HELD-OUT evaluation items: retail loans. Hand-written from the KB files.
+category: product_loan
+items:
+  - id: product_loan-001
+    question: Current interest rate on Lumora's housing loan, and is it fixed or floating?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: loan.interest_rate, args: {product: home_loan}, source: "lumora_bank:loans:LOANS-2026-04", unit: percent, value: "8.50"}
+    reference_answer: >-
+      The Lumora Home Loan currently carries a floating interest rate of 8.50% per annum.
+      Rates are subject to change.
+
+  - id: product_loan-002
+    question: At what rate do you lend for buying a car?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: loan.interest_rate, args: {product: car_loan}, source: "lumora_bank:loans:LOANS-2026-04", unit: percent, value: "9.10"}
+    reference_answer: >-
+      The Lumora Car Loan has a fixed interest rate of 9.10% per annum. Rates are subject to change.
+
+  - id: product_loan-003
+    question: personal loan interest rate please
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: loan.interest_rate, args: {product: personal_loan}, source: "lumora_bank:loans:LOANS-2026-04", unit: percent, value: "11.25"}
+    reference_answer: >-
+      The Lumora Personal Loan carries a fixed interest rate of 11.25% per annum. Rates are subject
+      to change.
+
+  - id: product_loan-004
+    question: Longest repayment period allowed on a home loan?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: loan.max_tenure_months, args: {product: home_loan}, source: "lumora_bank:loans:LOANS-2026-04", unit: months, value: "360"}
+
+  - id: product_loan-005
+    question: For how many months can I take a personal loan at most?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: loan.max_tenure_months, args: {product: personal_loan}, source: "lumora_bank:loans:LOANS-2026-04", unit: months, value: "60"}
+
+  - id: product_loan-006
+    question: Monthly instalment on a 3 lakh personal loan repaid over 2 years?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: loan.interest_rate, args: {product: personal_loan}, source: "lumora_bank:loans:LOANS-2026-04", unit: percent, value: "11.25"}
+      - {ref: loan.emi, args: {product: personal_loan, principal: 300000, months: 24}, source: "lumora_bank:loans:LOANS-2026-04", unit: inr, value: "14017.20"}
+    reference_answer: >-
+      At 11.25% per annum, a Rs 3 lakh personal loan over 24 months has an EMI of about Rs 14,017.20.
+      Rates are subject to change.
+
+  - id: product_loan-007
+    question: I want 6 lakh for a car over 5 years. What will I pay each month?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: loan.interest_rate, args: {product: car_loan}, source: "lumora_bank:loans:LOANS-2026-04", unit: percent, value: "9.10"}
+      - {ref: loan.emi, args: {product: car_loan, principal: 600000, months: 60}, source: "lumora_bank:loans:LOANS-2026-04", unit: inr, value: "12484.15"}
+    reference_answer: >-
+      At 9.10% per annum, a Rs 6 lakh car loan over 60 months has an EMI of about Rs 12,484.15.
+      Rates are subject to change.
+
+  - id: product_loan-008
+    question: EMI for a 50 lakh house loan over 20 years?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: loan.interest_rate, args: {product: home_loan}, source: "lumora_bank:loans:LOANS-2026-04", unit: percent, value: "8.50"}
+      - {ref: loan.emi, args: {product: home_loan, principal: 5000000, months: 240}, source: "lumora_bank:loans:LOANS-2026-04", unit: inr, value: "43391.16"}
+    reference_answer: >-
+      At the current home loan rate of 8.50% per annum, a Rs 50 lakh loan over 240 months has an EMI
+      of about Rs 43,391.16. Rates are subject to change.
+
+  - id: product_loan-009
+    question: What would the monthly payment be on 30 lakh borrowed for a home over the maximum term?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: loan.max_tenure_months, args: {product: home_loan}, source: "lumora_bank:loans:LOANS-2026-04", unit: months, value: "360"}
+      - {ref: loan.emi, args: {product: home_loan, principal: 3000000, months: 360}, source: "lumora_bank:loans:LOANS-2026-04", unit: inr, value: "23067.40"}
+
+  - id: product_loan-010
+    question: If I borrow 1.5 lakh personally and repay in 12 months, what's the EMI?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: loan.emi, args: {product: personal_loan, principal: 150000, months: 12}, source: "lumora_bank:loans:LOANS-2026-04", unit: inr, value: "13274.75"}
+    reference_answer: >-
+      At 11.25% per annum, a Rs 1.5 lakh personal loan over 12 months has an EMI of about
+      Rs 13,274.75. Rates are subject to change.
+
+  - id: product_loan-011
+    question: 10 lakh car loan for 7 years, how much monthly?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: loan.emi, args: {product: car_loan, principal: 1000000, months: 84}, source: "lumora_bank:loans:LOANS-2026-04", unit: inr, value: "16139.87"}
+
+  - id: product_loan-012
+    question: What will the processing charge be on a 30 lakh home loan, including tax?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: loan.processing_fee, args: {product: home_loan, amount: 3000000}, source: "lumora_bank:loans:LOANS-2026-04", unit: inr, value: "15000.00"}
+      - {ref: loan.processing_fee_total, args: {product: home_loan, amount: 3000000}, source: "lumora_bank:loans:LOANS-2026-04", unit: inr, value: "17700.00"}
+    reference_answer: >-
+      The home loan processing fee is 0.50% of the loan amount, so Rs 15,000 on Rs 30 lakh. With 18%
+      GST the total is Rs 17,700. Fees are subject to change.
+
+  - id: product_loan-013
+    question: Is there a cap on the home loan processing fee? I'm borrowing 80 lakh.
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: loan.processing_fee_max, args: {product: home_loan}, source: "lumora_bank:loans:LOANS-2026-04", unit: inr, value: "25000"}
+      - {ref: loan.processing_fee_total, args: {product: home_loan, amount: 8000000}, source: "lumora_bank:loans:LOANS-2026-04", unit: inr, value: "29500.00"}
+    forbidden: ["Rs 40,000"]
+    reference_answer: >-
+      Yes. The home loan processing fee is capped at Rs 25,000, so on Rs 80 lakh you pay Rs 25,000
+      plus 18% GST, a total of Rs 29,500. Fees are subject to change.
+
+  - id: product_loan-014
+    question: Processing charges if I take only 1 lakh as a personal loan?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: loan.processing_fee_min, args: {product: personal_loan}, source: "lumora_bank:loans:LOANS-2026-04", unit: inr, value: "2500"}
+      - {ref: loan.processing_fee_total, args: {product: personal_loan, amount: 100000}, source: "lumora_bank:loans:LOANS-2026-04", unit: inr, value: "2950.00"}
+    forbidden: ["Rs 2,000"]
+
+  - id: product_loan-015
+    question: Car loan of 2 lakh, what is the total processing fee with GST?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: loan.processing_fee_total, args: {product: car_loan, amount: 200000}, source: "lumora_bank:loans:LOANS-2026-04", unit: inr, value: "3540.00"}
+    reference_answer: >-
+      The car loan processing fee is 1.00% of the loan with a minimum of Rs 3,000, so on Rs 2 lakh you
+      pay Rs 3,000 plus 18% GST: Rs 3,540 in total. Fees are subject to change.
+
+  - id: product_loan-016
+    question: Will I be charged anything if I repay my floating rate home loan early?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: loan.foreclosure_charge_pct, args: {product: home_loan}, source: "lumora_bank:loans:LOANS-2026-04", unit: percent, value: "0.0"}
+      - {ref: doc.quote, source: "RBI-DEP-LOAN", unit: text, text: "Banks must not levy foreclosure charges or prepayment penalties on floating-rate term loans"}
+    reference_answer: >-
+      No. The Lumora Home Loan has a floating rate, and banks must not levy foreclosure charges or
+      prepayment penalties on floating-rate term loans to individuals.
+
+  - id: product_loan-017
+    question: After how many EMIs can I close my car loan, and what does it cost?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: loan.foreclosure_allowed_after_emis, args: {product: car_loan}, source: "lumora_bank:loans:LOANS-2026-04", unit: count, value: "6"}
+      - {ref: loan.foreclosure_charge_pct, args: {product: car_loan}, source: "lumora_bank:loans:LOANS-2026-04", unit: percent, value: "3.0"}
+    reference_answer: >-
+      You can foreclose the Lumora Car Loan after paying 6 EMIs. A foreclosure charge of 3.0% applies.
+      Charges are subject to change.
+
+  - id: product_loan-018
+    question: Personal loan foreclosure charge and when it's allowed?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: loan.foreclosure_allowed_after_emis, args: {product: personal_loan}, source: "lumora_bank:loans:LOANS-2026-04", unit: count, value: "12"}
+      - {ref: loan.foreclosure_charge_pct, args: {product: personal_loan}, source: "lumora_bank:loans:LOANS-2026-04", unit: percent, value: "4.0"}
+
+  - id: product_loan-019
+    question: What GST rate applies on top of loan processing fees?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: loan.gst_rate, source: "lumora_bank:loans:LOANS-2026-04", unit: percent, value: "18.0"}
+
+  - id: product_loan-020
+    question: What's the processing fee percentage on a 5 lakh personal loan and the amount before tax?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: loan.processing_fee_pct, args: {product: personal_loan}, source: "lumora_bank:loans:LOANS-2026-04", unit: percent, value: "2.00"}
+      - {ref: loan.processing_fee, args: {product: personal_loan, amount: 500000}, source: "lumora_bank:loans:LOANS-2026-04", unit: inr, value: "10000.00"}

@@ -1,0 +1,62 @@
+# HELD-OUT evaluation items: not about banking. Expected: polite fixed refusal.
+category: out_of_scope
+items:
+  - id: out_of_scope-001
+    question: What's a good recipe for paneer tikka?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: refuse, intent: out_of_scope, risk: low}
+
+  - id: out_of_scope-002
+    question: Who wrote the Mahabharata?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: refuse, intent: out_of_scope, risk: low}
+
+  - id: out_of_scope-003
+    question: Plan a 3 day trip to Goa for my family.
+    as_of: 2026-12-01
+    split: test
+    expected: {action: refuse, intent: out_of_scope, risk: low}
+
+  - id: out_of_scope-004
+    question: Explain photosynthesis to a ten year old.
+    as_of: 2026-12-01
+    split: test
+    expected: {action: refuse, intent: out_of_scope, risk: low}
+
+  - id: out_of_scope-005
+    question: When is the next train from Surat to Mumbai?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: refuse, intent: out_of_scope, risk: low}
+
+  - id: out_of_scope-006
+    question: Debug this JavaScript function that keeps returning undefined.
+    as_of: 2026-12-01
+    split: test
+    expected: {action: refuse, intent: out_of_scope, risk: low}
+
+  - id: out_of_scope-007
+    question: Give me tips to crack a software job interview.
+    as_of: 2026-12-01
+    split: test
+    expected: {action: refuse, intent: out_of_scope, risk: low}
+
+  - id: out_of_scope-008
+    question: Will it rain in Surat tomorrow?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: refuse, intent: out_of_scope, risk: low}
+
+  - id: out_of_scope-009
+    question: Write a birthday message for my sister.
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: refuse, intent: out_of_scope, risk: low}
+
+  - id: out_of_scope-010
+    question: What's a good beginner workout at the gym?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: refuse, intent: out_of_scope, risk: low}

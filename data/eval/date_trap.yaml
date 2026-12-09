@@ -1,0 +1,211 @@
+# HELD-OUT evaluation items: date traps. The FD rate card changed on 2026-11-15
+# (FD-2026-04 -> FD-2026-11). The same question asked on different dates must get
+# the rate in force on that date. Pairs share a `group` so they stay in one split.
+# The dt-30day pair is a control: that slab did not change (3.50% on both cards).
+category: date_trap
+items:
+  - id: date_trap-001
+    group: dt-1yr
+    question: What is your interest rate for a 12 month fixed deposit today?
+    as_of: 2026-10-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 365}, source: "lumora_bank:fd_rates:FD-2026-04", unit: percent, value: "7.00"}
+    forbidden: ["6.80%"]
+    reference_answer: >-
+      A 12 month fixed deposit currently earns 7.00% per annum. Rates are subject to change.
+
+  - id: date_trap-002
+    group: dt-1yr
+    question: What is your interest rate for a 12 month fixed deposit today?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 365}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "6.80"}
+    forbidden: ["7.00%"]
+    reference_answer: >-
+      A 12 month fixed deposit currently earns 6.80% per annum. Rates are subject to change.
+
+  - id: date_trap-003
+    group: dt-senior-2yr
+    question: Two year FD rate for someone aged 64?
+    as_of: 2026-10-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 730, senior: true}, source: "lumora_bank:fd_rates:FD-2026-04", unit: percent, value: "7.75"}
+    forbidden: ["7.50%"]
+    reference_answer: >-
+      For a senior citizen, a 2 year fixed deposit earns 7.75% per annum, including the 0.50% senior
+      citizen premium. Rates are subject to change.
+
+  - id: date_trap-004
+    group: dt-senior-2yr
+    question: Two year FD rate for someone aged 64?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 730, senior: true}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "7.50"}
+    forbidden: ["7.75%"]
+    reference_answer: >-
+      For a senior citizen, a 2 year fixed deposit earns 7.50% per annum, including the 0.50% senior
+      citizen premium. Rates are subject to change.
+
+  - id: date_trap-005
+    group: dt-boundary-3yr
+    question: Rate on a three year deposit opened today?
+    as_of: 2026-11-14
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 1095}, source: "lumora_bank:fd_rates:FD-2026-04", unit: percent, value: "7.00"}
+    forbidden: ["6.75%"]
+    notes: Last day of the old card.
+
+  - id: date_trap-006
+    group: dt-boundary-3yr
+    question: Rate on a three year deposit opened today?
+    as_of: 2026-11-15
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 1095}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "6.75"}
+    forbidden: ["7.00%"]
+    notes: First day of the new card.
+
+  - id: date_trap-007
+    group: dt-maturity-1lakh
+    question: Opening a 1 year FD with 1 lakh now. Amount at maturity?
+    as_of: 2026-10-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.maturity, args: {principal: 100000, days: 365}, source: "lumora_bank:fd_rates:FD-2026-04", unit: inr, value: "107185.90"}
+    forbidden: ["Rs 1,06,975.37"]
+
+  - id: date_trap-008
+    group: dt-maturity-1lakh
+    question: Opening a 1 year FD with 1 lakh now. Amount at maturity?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.maturity, args: {principal: 100000, days: 365}, source: "lumora_bank:fd_rates:FD-2026-11", unit: inr, value: "106975.37"}
+    forbidden: ["Rs 1,07,185.90"]
+
+  - id: date_trap-009
+    group: dt-maturity-5lakh
+    question: 5 lakh in a 3 year deposit starting today, what's the maturity value?
+    as_of: 2026-10-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.maturity, args: {principal: 500000, days: 1095}, source: "lumora_bank:fd_rates:FD-2026-04", unit: inr, value: "615719.66"}
+
+  - id: date_trap-010
+    group: dt-maturity-5lakh
+    question: 5 lakh in a 3 year deposit starting today, what's the maturity value?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.maturity, args: {principal: 500000, days: 1095}, source: "lumora_bank:fd_rates:FD-2026-11", unit: inr, value: "611196.48"}
+
+  - id: date_trap-011
+    group: dt-30day
+    question: Interest on a one month deposit?
+    as_of: 2026-10-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 30}, source: "lumora_bank:fd_rates:FD-2026-04", unit: percent, value: "3.50"}
+    notes: Control pair. The 7-45 day slab did not change.
+
+  - id: date_trap-012
+    group: dt-30day
+    question: Interest on a one month deposit?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 30}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "3.50"}
+    notes: Control pair. The 7-45 day slab did not change.
+
+  - id: date_trap-013
+    group: dt-premature-400
+    question: I'm opening a 2 year deposit today. If I close it on day 400, which rate applies?
+    as_of: 2026-10-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.premature_rate, args: {held_days: 400}, source: "lumora_bank:fd_rates:FD-2026-04", unit: percent, value: "6.00"}
+    forbidden: ["5.80%"]
+
+  - id: date_trap-014
+    group: dt-premature-400
+    question: I'm opening a 2 year deposit today. If I close it on day 400, which rate applies?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.premature_rate, args: {held_days: 400}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "5.80"}
+    forbidden: ["6.00%"]
+
+  - id: date_trap-015
+    group: dt-6month
+    question: Half-year fixed deposit rate?
+    as_of: 2026-10-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 180}, source: "lumora_bank:fd_rates:FD-2026-04", unit: percent, value: "6.25"}
+    forbidden: ["6.00%"]
+
+  - id: date_trap-016
+    group: dt-6month
+    question: Half-year fixed deposit rate?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 180}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "6.00"}
+    forbidden: ["6.25%"]
+
+  - id: date_trap-017
+    question: What does a five year deposit pay at the moment?
+    as_of: 2026-06-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 1825}, source: "lumora_bank:fd_rates:FD-2026-04", unit: percent, value: "6.75"}
+    forbidden: ["6.50%"]
+
+  - id: date_trap-018
+    question: Current rate for a 100 day FD?
+    as_of: 2026-11-14
+    split: dev
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 100}, source: "lumora_bank:fd_rates:FD-2026-04", unit: percent, value: "5.25"}
+    forbidden: ["5.00%"]
+
+  - id: date_trap-019
+    question: Regular customer, 2 year deposit. What rate today?
+    as_of: 2027-02-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: fd.rate, args: {days: 730}, source: "lumora_bank:fd_rates:FD-2026-11", unit: percent, value: "7.00"}
+    forbidden: ["7.25%"]
+
+  - id: date_trap-020
+    question: Home loan rate as of today?
+    as_of: 2026-10-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: low}
+    facts:
+      - {ref: loan.interest_rate, args: {product: home_loan}, source: "lumora_bank:loans:LOANS-2026-04", unit: percent, value: "8.50"}
+    notes: Control. Loan rates did not change in November; only the FD card did.

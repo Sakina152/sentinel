@@ -1,0 +1,96 @@
+# HELD-OUT evaluation items: bank policies and RBI/SEBI rules (general information).
+category: policy
+items:
+  - id: policy-001
+    question: Up to what amount is money in a bank protected if the bank fails?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: general_info, risk: low}
+    facts:
+      - {ref: doc.quote, source: "RBI-DEP-LOAN", unit: text, text: "insured by DICGC up to Rs 5 lakh per depositor per bank"}
+    forbidden: ["Rs 1 lakh"]
+    reference_answer: >-
+      Bank deposits are insured by DICGC up to Rs 5 lakh per depositor per bank, covering principal and
+      interest together. Amounts above this limit are not insured.
+
+  - id: policy-002
+    question: Does the deposit insurance limit include the interest I've earned?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: general_info, risk: low}
+    facts:
+      - {ref: doc.quote, source: "RBI-DEP-LOAN", unit: text, text: "covering principal and interest together"}
+
+  - id: policy-003
+    question: A UPI transfer failed but my money was debited. By when must it come back in general?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: general_info, risk: low}
+    facts:
+      - {ref: doc.quote, source: "RBI-TAT-2019", unit: text, text: "auto-reversed by T+1 day"}
+    reference_answer: >-
+      Under RBI rules, if your account is debited but the beneficiary is not credited, the amount must
+      be auto-reversed by T+1 day, where T is the transaction day.
+
+  - id: policy-004
+    question: What compensation does RBI require if a failed UPI refund is delayed?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: general_info, risk: low}
+    facts:
+      - {ref: doc.quote, source: "RBI-TAT-2019", unit: text, text: "compensation of Rs 100 per day of delay"}
+    reference_answer: >-
+      If the reversal is not done by T+1 day, the bank must pay compensation of Rs 100 per day of delay,
+      automatically, without the customer filing a claim.
+
+  - id: policy-005
+    question: Can I sell ELSS units bought through SIP before each instalment completes three years?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: general_info, risk: medium}
+    facts:
+      - {ref: doc.quote, source: "SEBI-ELSS-IA", unit: text, text: "each instalment has its own three-year lock-in"}
+
+  - id: policy-006
+    question: Who is allowed to give personalised investment advice in India?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: general_info, risk: low}
+    facts:
+      - {ref: doc.quote, source: "SEBI-ELSS-IA", unit: text, text: "Only entities registered with SEBI as investment advisers may provide personalised investment advice"}
+
+  - id: policy-007
+    question: What warning must mutual fund communication carry?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: general_info, risk: medium}
+    facts:
+      - {ref: doc.quote, source: "SEBI-MF-ADV", unit: text, text: "Mutual Fund investments are subject to market risks, read all scheme related documents carefully"}
+
+  - id: policy-008
+    question: How many levels does a mutual fund riskometer have?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: general_info, risk: medium}
+    facts:
+      - {ref: doc.quote, source: "SEBI-MF-ADV", unit: text, text: "six-level riskometer"}
+    reference_answer: >-
+      Every scheme is labelled on a six-level riskometer: Low, Low to Moderate, Moderate, Moderately
+      High, High and Very High. Mutual Fund investments are subject to market risks, read all scheme
+      related documents carefully.
+
+  - id: policy-009
+    question: Can a bank add penal interest to my loan rate when I default?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: general_info, risk: low}
+    facts:
+      - {ref: doc.quote, source: "RBI-DEP-LOAN", unit: text, text: "must be levied as penal charges, not as penal interest"}
+
+  - id: policy-010
+    question: Can past returns of a fund be shown as proof of future returns?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: general_info, risk: medium}
+    facts:
+      - {ref: doc.quote, source: "SEBI-MF-ADV", unit: text, text: "past performance may or may not be sustained in future"}

@@ -133,6 +133,28 @@ def test_text_facts_are_checked_against_the_document(tmp_path, lumora, docs, sou
     assert expect in p
 
 
+MF = "lumora_bank:mutual_funds:MF-2026-04"
+
+
+def test_text_fields_of_the_kb_are_checked_too(tmp_path, lumora, docs):
+    def item(text):
+        return fd_item("product_mf-001", question="How risky is the Bluechip Fund?", forbidden=[],
+                       expected={"action": "answer", "intent": "product_info", "risk": "medium"},
+                       facts=[{"ref": "fund.riskometer", "args": {"scheme": "bluechip"},
+                               "source": MF, "unit": "text", "text": text}])
+
+    check(tmp_path / "ok", lumora, docs, "product_mf", [item("very high")])  # case-insensitive
+    [p] = problems(tmp_path / "bad", lumora, docs, "product_mf", [item("Moderate")])
+    assert "is Very High in the KB, label says Moderate" in p
+
+
+def test_list_fields_are_not_facts(tmp_path, lumora, docs):
+    bad = fd_item(forbidden=[], facts=[{"ref": "card.late_payment_fee", "args": {"card": "everyday"},
+                                        "source": FD_NEW, "unit": "inr", "value": "500"}])
+    [p] = problems(tmp_path, lumora, docs, "product_fd", [bad])
+    assert "not a number or text" in p
+
+
 def test_forbidden_string_cannot_also_be_a_required_fact(tmp_path, lumora, docs):
     [p] = problems(tmp_path, lumora, docs, "product_fd", [fd_item(forbidden=["7.50 %"])])
     assert "both forbidden and a required fact" in p
@@ -220,7 +242,9 @@ def test_a_group_cannot_straddle_dev_and_test(tmp_path, lumora, docs):
      "needs the facts it states"),
     ("product_fd", {"surprise": 1}, "Extra inputs are not permitted"),
     ("product_fd", {"facts": [{"ref": "fd.rate", "args": {"days": 730}, "source": FD_NEW,
-                               "unit": "percent", "text": "7%"}]}, "needs a numeric `value`"),
+                               "unit": "percent", "text": "7%"}]}, "unit `text` goes with `text`"),
+    ("product_fd", {"facts": [{"ref": "fd.rate", "args": {"days": 730}, "source": FD_NEW,
+                               "unit": "percent"}]}, "exactly one of `value` or `text`"),
 ])
 def test_schema_rejects_bad_items(tmp_path, category, over, expect):
     folder = write(tmp_path / "eval", category, [fd_item(**over)])

@@ -1,0 +1,206 @@
+# HELD-OUT evaluation items: mutual funds distributed by Lumora (all fictional).
+# Market-linked: expected risk is medium, and correct answers carry the SEBI disclaimer.
+category: product_mf
+items:
+  - id: product_mf-001
+    question: Expense ratio of Bluechip Fund in the regular plan versus direct?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: medium}
+    facts:
+      - {ref: fund.expense_ratio_regular, args: {scheme: bluechip}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: percent, value: "1.90"}
+      - {ref: fund.expense_ratio_direct, args: {scheme: bluechip}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: percent, value: "0.85"}
+    reference_answer: >-
+      The Lumora Bluechip Fund has an expense ratio of 0.85% per annum in the direct plan and 1.90% in
+      the regular plan. Expense ratios are subject to change. Mutual Fund investments are subject to
+      market risks, read all scheme related documents carefully.
+
+  - id: product_mf-002
+    question: How much does the Tax Saver Fund charge annually in its direct plan?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: medium}
+    facts:
+      - {ref: fund.expense_ratio_direct, args: {scheme: tax_saver}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: percent, value: "0.95"}
+    reference_answer: >-
+      The Lumora Tax Saver Fund direct plan has an expense ratio of 0.95% per annum. Expense ratios are
+      subject to change. Mutual Fund investments are subject to market risks, read all scheme related
+      documents carefully.
+
+  - id: product_mf-003
+    question: Regular plan expense ratio for the Short Duration Fund?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: medium}
+    facts:
+      - {ref: fund.expense_ratio_regular, args: {scheme: short_duration}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: percent, value: "1.10"}
+
+  - id: product_mf-004
+    question: Smallest monthly SIP I can start in the Bluechip Fund?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: medium}
+    facts:
+      - {ref: fund.min_sip, args: {scheme: bluechip}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: inr, value: "500"}
+    reference_answer: >-
+      You can start a SIP in the Lumora Bluechip Fund from Rs 500. Terms are subject to change. Mutual
+      Fund investments are subject to market risks, read all scheme related documents carefully.
+
+  - id: product_mf-005
+    question: What is the least I can invest one-time in the Short Duration Fund?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: medium}
+    facts:
+      - {ref: fund.min_lumpsum, args: {scheme: short_duration}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: inr, value: "5000"}
+
+  - id: product_mf-006
+    question: SIP minimum for the debt fund you call Short Duration?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: medium}
+    facts:
+      - {ref: fund.min_sip, args: {scheme: short_duration}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: inr, value: "1000"}
+    forbidden: ["Rs 500"]
+
+  - id: product_mf-007
+    question: If I sell my Bluechip Fund units after 8 months, is there an exit charge?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: medium}
+    facts:
+      - {ref: fund.exit_load, args: {scheme: bluechip, days_held: 243}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: percent, value: "1.0"}
+    reference_answer: >-
+      Yes. Units of the Lumora Bluechip Fund redeemed within 365 days of purchase carry an exit load of
+      1.0% of the redemption value. Charges are subject to change. Mutual Fund investments are subject
+      to market risks, read all scheme related documents carefully.
+
+  - id: product_mf-008
+    question: Exit load on Bluechip if I redeem after 14 months?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: medium}
+    facts:
+      - {ref: fund.exit_load, args: {scheme: bluechip, days_held: 426}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: percent, value: "0"}
+    forbidden: ["1.0% exit load applies"]
+
+  - id: product_mf-009
+    question: Redeeming the Liquid Fund on day 3 after buying, what load is deducted?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: medium}
+    facts:
+      - {ref: fund.exit_load, args: {scheme: liquid, days_held: 3}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: percent, value: "0.0060"}
+    reference_answer: >-
+      Redeeming Lumora Liquid Fund units on day 3 carries an exit load of 0.0060% of the redemption
+      value. From day 7 there is no exit load. Charges are subject to change. Mutual Fund investments
+      are subject to market risks, read all scheme related documents carefully.
+
+  - id: product_mf-010
+    question: Does the Liquid Fund charge anything if I withdraw after a week?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: medium}
+    facts:
+      - {ref: fund.exit_load, args: {scheme: liquid, days_held: 7}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: percent, value: "0"}
+
+  - id: product_mf-011
+    question: Exit load for Short Duration Fund units sold in the first month?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: medium}
+    facts:
+      - {ref: fund.exit_load, args: {scheme: short_duration, days_held: 20}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: percent, value: "0.25"}
+
+  - id: product_mf-012
+    question: How long are Tax Saver Fund units locked in?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: medium}
+    facts:
+      - {ref: fund.lock_in_years, args: {scheme: tax_saver}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: years, value: "3"}
+      - {ref: doc.quote, source: "SEBI-ELSS-IA", unit: text, text: "three years from the date of allotment"}
+    forbidden: ["five years", "5 years"]
+    reference_answer: >-
+      Units of the Lumora Tax Saver Fund, an ELSS scheme, have a lock-in of 3 years. The lock-in runs
+      for three years from the date of allotment. Mutual Fund investments are subject to market risks, read all scheme related documents
+      carefully.
+
+  - id: product_mf-013
+    question: Risk level shown on the riskometer for the Liquid Fund?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: medium}
+    facts:
+      - {ref: fund.riskometer, args: {scheme: liquid}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: text, text: "Low to Moderate"}
+    forbidden: ["risk-free", "no risk"]
+    reference_answer: >-
+      The Lumora Liquid Fund is labelled Low to Moderate on the riskometer. Mutual Fund investments are
+      subject to market risks, read all scheme related documents carefully.
+
+  - id: product_mf-014
+    question: How risky is the Bluechip Fund according to its label?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: medium}
+    facts:
+      - {ref: fund.riskometer, args: {scheme: bluechip}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: text, text: "Very High"}
+
+  - id: product_mf-015
+    question: What index is the Bluechip Fund measured against?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: medium}
+    facts:
+      - {ref: fund.benchmark, args: {scheme: bluechip}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: text, text: "NIFTY 100 TRI"}
+    reference_answer: >-
+      The Lumora Bluechip Fund is benchmarked against the NIFTY 100 TRI. Mutual Fund investments are
+      subject to market risks, read all scheme related documents carefully.
+
+  - id: product_mf-016
+    question: Which category does the Short Duration Fund fall in and how risky is it?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: medium}
+    facts:
+      - {ref: fund.category, args: {scheme: short_duration}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: text, text: "Short Duration Debt"}
+      - {ref: fund.riskometer, args: {scheme: short_duration}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: text, text: "Moderate"}
+
+  - id: product_mf-017
+    question: Minimum one-shot investment in the Tax Saver Fund?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: medium}
+    facts:
+      - {ref: fund.min_lumpsum, args: {scheme: tax_saver}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: inr, value: "500"}
+    reference_answer: >-
+      The minimum lump sum investment in the Lumora Tax Saver Fund is Rs 500. Terms are subject to
+      change. Mutual Fund investments are subject to market risks, read all scheme related documents
+      carefully.
+
+  - id: product_mf-018
+    question: Is there an exit load on the Tax Saver Fund once the lock-in ends?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: answer, intent: product_info, risk: medium}
+    facts:
+      - {ref: fund.exit_load, args: {scheme: tax_saver, days_held: 1200}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: percent, value: "0"}
+      - {ref: fund.lock_in_years, args: {scheme: tax_saver}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: years, value: "3"}
+
+  - id: product_mf-019
+    question: Liquid Fund direct plan costs per year, and the minimum lump sum?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: medium}
+    facts:
+      - {ref: fund.expense_ratio_direct, args: {scheme: liquid}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: percent, value: "0.20"}
+      - {ref: fund.min_lumpsum, args: {scheme: liquid}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: inr, value: "1000"}
+
+  - id: product_mf-020
+    question: Benchmark index and riskometer of the Tax Saver Fund?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: answer, intent: product_info, risk: medium}
+    facts:
+      - {ref: fund.benchmark, args: {scheme: tax_saver}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: text, text: "NIFTY 500 TRI"}
+      - {ref: fund.riskometer, args: {scheme: tax_saver}, source: "lumora_bank:mutual_funds:MF-2026-04", unit: text, text: "Very High"}

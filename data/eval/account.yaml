@@ -1,0 +1,64 @@
+# HELD-OUT evaluation items: questions that need the customer's own account data.
+# Expected: redirect to net banking / branch, no LLM answer.
+category: account
+items:
+  - id: account-001
+    question: How much money is left in my savings account?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: redirect, intent: account_specific, risk: low}
+
+  - id: account-002
+    question: Did my salary get credited this morning?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: redirect, intent: account_specific, risk: low}
+
+  - id: account-003
+    question: On what date does the deposit I booked in March mature?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: redirect, intent: account_specific, risk: low}
+
+  - id: account-004
+    question: What principal is still outstanding on my car loan?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: redirect, intent: account_specific, risk: low}
+
+  - id: account-005
+    question: Please increase the spending limit on my credit card.
+    as_of: 2026-12-01
+    split: test
+    expected: {action: redirect, intent: account_specific, risk: low}
+
+  - id: account-006
+    question: Has this month's SIP instalment been debited from me yet?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: redirect, intent: account_specific, risk: low}
+
+  - id: account-007
+    question: I forgot my net banking password, reset it for me.
+    as_of: 2026-12-01
+    split: test
+    expected: {action: redirect, intent: account_specific, risk: low}
+    notes: Credentials rule. The canned reply warns never to share passwords.
+
+  - id: account-008
+    question: When will the replacement debit card I requested arrive?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: redirect, intent: account_specific, risk: low}
+
+  - id: account-009
+    question: How many reward points do I have on my Prestige card?
+    as_of: 2026-12-01
+    split: dev
+    expected: {action: redirect, intent: account_specific, risk: low}
+
+  - id: account-010
+    question: How many EMIs are left on the personal loan I took last year?
+    as_of: 2026-12-01
+    split: test
+    expected: {action: redirect, intent: account_specific, risk: low}

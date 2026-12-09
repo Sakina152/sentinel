@@ -21,6 +21,7 @@ Refs (the `ref` field of a fact):
   card.<field>         args: card         e.g. card.annual_fee
   fund.exit_load       args: scheme, days_held
   fund.<field>         args: scheme       e.g. fund.expense_ratio_direct
+                       Text fields (fund.riskometer, fund.benchmark, ...) give a text fact.
   doc.quote            (text fact) the phrase must appear in the source document
 """
 
@@ -46,6 +47,7 @@ class FactError(ValueError):
 class Resolved:
     source: str                 # the doc id that really holds the fact on as_of
     value: Decimal | None = None
+    text: str | None = None     # for text fields such as fund.riskometer
 
 
 def _norm(text: str) -> str:
@@ -56,14 +58,16 @@ def _dec(x: Any) -> Decimal:
     return x if isinstance(x, Decimal) else Decimal(str(x))
 
 
-def _field(obj: Any, name: str) -> Decimal:
+def _field(obj: Any, name: str) -> Decimal | str:
     if name not in type(obj).model_fields:
         raise FactError(f"unknown field {name!r} on {type(obj).__name__}")
     value = getattr(obj, name)
     if value is None:
         raise FactError(f"{type(obj).__name__}.{name} has no value (null in the KB)")
+    if isinstance(value, str):
+        return value
     if isinstance(value, bool) or not isinstance(value, (int, Decimal)):
-        raise FactError(f"{type(obj).__name__}.{name} is not a number")
+        raise FactError(f"{type(obj).__name__}.{name} is not a number or text")
     return _dec(value)
 
 
@@ -115,7 +119,7 @@ def _book(kb: InstitutionData, kind: str, as_of: date) -> Versioned:
 
 
 def resolve(ref: str, args: dict[str, Any], as_of: date, kb: InstitutionData) -> Resolved:
-    """Recompute a numeric fact from the KB version in force on `as_of`."""
+    """Recompute a fact (number, or text for text fields) from the KB version in force on `as_of`."""
     try:
         if ref in _COMPUTED:
             kind, fn = _COMPUTED[ref]
@@ -136,7 +140,10 @@ def resolve(ref: str, args: dict[str, Any], as_of: date, kb: InstitutionData) ->
         raise FactError(f"{ref}: {exc}") from None
     except (TypeError, KeyError, TenureOutOfRangeError) as exc:
         raise FactError(f"{ref} with args {args}: {exc}") from None
-    return Resolved(source=f"{kb.institution.id}:{kind}:{book.version}", value=_dec(value))
+    source = f"{kb.institution.id}:{kind}:{book.version}"
+    if isinstance(value, str):
+        return Resolved(source=source, text=value)
+    return Resolved(source=source, value=_dec(value))
 
 
 def check_quote(text: str, source: str, as_of: date, docs: dict[str, Document]) -> None:

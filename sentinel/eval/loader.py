@@ -111,7 +111,11 @@ def _check_facts(item: EvalItem, kb: InstitutionData, docs: dict[str, Document])
         if got.source != fact.source:
             problems.append(f"{item.id}: {fact.ref} on {item.as_of} comes from {got.source}, "
                             f"not {fact.source}")
-        if got.value != fact.value:
+        if got.text is not None or fact.text is not None:
+            if (got.text or "").lower() != (fact.text or "").lower():
+                problems.append(f"{item.id}: {fact.ref} {dict(fact.args)} is {got.text or got.value!s} "
+                                f"in the KB, label says {fact.text or fact.value!s}")
+        elif got.value != fact.value:
             problems.append(f"{item.id}: {fact.ref} {dict(fact.args)} is {got.value} in the KB, "
                             f"label says {fact.value}")
     return problems
