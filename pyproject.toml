@@ -18,6 +18,10 @@ dependencies = [
 dev = [
     "pytest>=8.0",
     "pytest-asyncio>=0.23",
+    # NLI model prep + benchmarking (scripts/export_nli.py). Not needed at runtime:
+    # the server only loads the finished int8 .onnx file with onnxruntime.
+    "onnx>=1.16",
+    "psutil>=5.9",
 ]
 
 [build-system]

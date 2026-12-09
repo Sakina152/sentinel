@@ -21,7 +21,10 @@ the institution's own data and the RBI/SEBI rules, and decides whether to
 - [x] Parallel generation (Gemini 3.5 Flash + gpt-oss-120b) with JSON answers citing sources per claim
 - [x] Pipeline orchestrator with per-stage timings (`scripts/ask.py`)
 - [x] Audit, deterministic part: sentence split, Indian-format quantities, 3 exact calculators, context-aware number checks, compliance rules
-- [ ] Audit: NLI grounding, model consistency, decision + repair (LangGraph), audit log
+- [x] Audit, NLI grounding: per-sentence supported / contradicted / not-mentioned with a local
+      DeBERTa-v3-xsmall cross-encoder (ONNX, int8: 86 MB, ~12–15 ms per pair on CPU),
+      relevance-filtered sources, thresholds chosen by cross-validation (held-out macro-F1 0.79)
+- [ ] Audit: model consistency, decision + repair (LangGraph), audit log
 - [ ] Evaluation harness
 - [ ] Dashboard (chat + live audit trace, reviewer console, metrics)
 - [ ] Docker, CI, deployment
@@ -49,6 +52,13 @@ Load the knowledge base into Supabase and try a search (needs `SUPABASE_DB_URL`)
 On Windows the embedding model needs the latest
 [Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe)
 (onnxruntime requires `msvcp140.dll` 14.40+).
+
+Prepare the NLI grounding model (downloads the official ONNX file, quantizes it to int8
+into `models/nli/`, and prints size / RAM / latency), then re-check the thresholds:
+```bash
+.venv/Scripts/python scripts/export_nli.py
+.venv/Scripts/python scripts/calibrate_nli.py
+```
 
 Run a question through the pipeline (needs keys + Supabase):
 ```bash

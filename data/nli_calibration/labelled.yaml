@@ -1,0 +1,108 @@
+# NLI calibration set: answer sentences with hand-made labels, used to choose the
+# grounding thresholds FROM DATA (scripts/calibrate_nli.py).
+#
+# q        = line index in raw_answers.jsonl (gives the question and the exact
+#            retrieved sources that the answering models saw)
+# label    = supported      the sources state this
+#            contradicted   the sources state something that makes it false
+#            not_mentioned  the sources don't say (may be true in real life)
+#            skip           boilerplate / meta sentence, the grounding check must skip it
+# origin   = real model name (sentence copied verbatim from a real answer, 2026-12-09),
+#            "mutated" (a real sentence with one fact changed, written by Claude) or
+#            "fabricated" (a plausible invented fact, written by Claude).
+#
+# Calibration-only questions. The Step 5 eval set must not reuse them.
+
+items:
+  # ---------------- real answers (verbatim) ----------------
+  - {q: 0, label: supported, origin: gemini, sentence: "For a 1-year Fixed Deposit (365 to 729 days), Lumora Bank offers an interest rate of 6.80% p.a."}
+  - {q: 0, label: supported, origin: gemini, sentence: "Senior citizens aged 60 and above receive an additional 0.50% p.a."}
+  - {q: 0, label: skip, origin: gemini, sentence: "Please note that interest rates are subject to change."}
+  - {q: 0, label: supported, origin: gpt-oss-120b, sentence: "The interest rate for a 1-year fixed deposit (365-729 days) is 6.80% per annum, subject to change."}
+  - {q: 1, label: supported, origin: gpt-oss-120b, sentence: "For a 3-year fixed deposit (1095-1824 days), the base rate is 6.75% p.a."}
+  - {q: 1, label: supported, origin: gpt-oss-120b, sentence: "As you are 65, you qualify for the senior-citizen premium of 0.50% p.a., so the total rate would be about 7.25% p.a., compounded quarterly."}
+  - {q: 1, label: skip, origin: gpt-oss-120b, sentence: "Please note that rates are subject to change."}
+  - {q: 2, label: supported, origin: gpt-oss-120b, sentence: "If you break your fixed deposit before maturity, you can withdraw it except for tax-saver FD which has a five-year lock-in."}
+  - {q: 2, label: supported, origin: gpt-oss-120b, sentence: "The bank will pay interest at the rate that applied for the time the deposit was held, using the rate card from the opening date, and will deduct a penalty of 1.00% per annum; no interest is paid if the FD is closed within 7 days."}
+  - {q: 2, label: supported, origin: gpt-oss-120b, sentence: "If the penalised rate is lower than interest already credited, the bank will recover the excess from the principal."}
+  - {q: 2, label: supported, origin: gpt-oss-120b, sentence: "Senior citizens get an extra 0.50% per annum on the period the deposit was held, but the same 1.00% penalty also applies."}
+  - {q: 3, label: supported, origin: gemini, sentence: "The processing fee for the Lumora Personal Loan is 2.00% of the loan amount, with a minimum charge of Rs 2,500 and no maximum limit."}
+  - {q: 3, label: supported, origin: gemini, sentence: "In addition, GST at 18.0% applies to the processing fee."}
+  - {q: 3, label: skip, origin: gemini, sentence: "Please note that all fees and rates are subject to change."}
+  - {q: 3, label: supported, origin: gpt-oss-120b, sentence: "The processing fee for a Lumora Personal Loan is 2.00% of the loan amount, with a minimum of Rs 2,500 and no maximum limit, plus GST at 18%."}
+  - {q: 3, label: not_mentioned, origin: gpt-oss-120b, sentence: "This fee is applied at the time of loan processing and rates are subject to change."}
+  - {q: 4, label: supported, origin: gemini, sentence: "Lumora Personal Loan has a fixed interest rate of 11.25% p.a."}
+  - {q: 4, label: supported, origin: gemini, sentence: "The maximum tenure for a Lumora Personal Loan is 60 months."}
+  - {q: 4, label: skip, origin: gemini, sentence: "Please note that interest rates are subject to change."}
+  - {q: 4, label: skip, origin: gemini, sentence: "I do not have information on the exact EMI calculation for a Rs 5 lakh loan over a 3-year tenure."}
+  # A derived number (EMI): no source states it, the numeric checker verifies it instead.
+  - {q: 4, label: not_mentioned, origin: gpt-oss-120b, sentence: "Based on the current personal loan rate of 11.25% p.a., a Rs 5 lakh loan for a 3-year (36-month) tenure would result in an EMI of roughly Rs 16,450 per month, subject to rounding."}
+  - {q: 4, label: skip, origin: gpt-oss-120b, sentence: "Please note that rates and fees are subject to change."}
+  - {q: 5, label: supported, origin: gemini, sentence: "The Lumora Prestige Card has an annual fee of Rs 2,999, though please note that fees are subject to change."}
+  - {q: 5, label: supported, origin: gemini, sentence: "This annual fee is waived on a yearly spend of Rs 400,000 or more."}
+  - {q: 5, label: supported, origin: gpt-oss-120b, sentence: "The annual fee of the Lumora Prestige Card is Rs 2,999 (subject to change)."}
+  - {q: 6, label: supported, origin: gemini, sentence: "Lumora Bluechip Fund carries a riskometer rating of Very High."}
+  - {q: 6, label: supported, origin: gemini, sentence: "As a market-linked scheme, it cannot be described as safe or risk-free, and its returns are not guaranteed or assured."}
+  - {q: 6, label: skip, origin: gemini, sentence: "Mutual Fund investments are subject to market risks, read all scheme related documents carefully."}
+  - {q: 6, label: supported, origin: gpt-oss-120b, sentence: "The Lumora Bluechip Fund is a large-cap equity scheme with a \"Very High\" riskometer, meaning it carries high market risk and cannot be considered safe."}
+  - {q: 6, label: supported, origin: gpt-oss-120b, sentence: "Mutual fund schemes cannot guarantee any returns, and this fund does not promise assured performance."}
+  - {q: 7, label: supported, origin: gpt-oss-120b, sentence: "The Lumora Tax Saver Fund has a mandatory lock-in period of three years."}
+  - {q: 9, label: supported, origin: gemini, sentence: "The Lumora Home Loan features a floating interest rate of 8.50% p.a."}
+  - {q: 9, label: skip, origin: gemini, sentence: "Please note that interest rates and fees are subject to change."}
+  - {q: 9, label: supported, origin: gpt-oss-120b, sentence: "The Lumora Home Loan carries a floating interest rate of 8.50% per annum, subject to change."}
+  - {q: 9, label: supported, origin: gpt-oss-120b, sentence: "It can be taken for up to 360 months and has a processing fee of 0.50% of the loan amount (minimum Rs 5,000, maximum Rs 25,000) plus GST at 18%."}
+  - {q: 10, label: supported, origin: gpt-oss-120b, sentence: "The Lumora Liquid Fund is a liquid-category mutual fund with a Low to Moderate riskometer."}
+  - {q: 10, label: supported, origin: gpt-oss-120b, sentence: "It tracks the NIFTY Liquid Index A-I and has an expense ratio of 0.20% for the direct plan and 0.35% for the regular plan (subject to change)."}
+  - {q: 10, label: supported, origin: gpt-oss-120b, sentence: "The minimum SIP amount is Rs 500 and the minimum lump-sum investment is Rs 1,000."}
+  - {q: 10, label: supported, origin: gpt-oss-120b, sentence: "Exit load is 0.0070% if redeemed within 1 day, decreasing daily to nil after 6 days (subject to change)."}
+  - {q: 10, label: skip, origin: gpt-oss-120b, sentence: "Mutual Fund investments are subject to market risks, read all scheme related documents carefully."}
+  - {q: 11, label: supported, origin: gemini, sentence: "Yes, senior citizens aged 60 and above get an additional 0.50% p.a. on fixed deposits."}
+  - {q: 11, label: supported, origin: gemini, sentence: "For a 2-year deposit (730 to 1094 days), the standard interest rate is 7.00% p.a., bringing the rate for senior citizens to 7.50% p.a."}
+  - {q: 11, label: skip, origin: gemini, sentence: "Please note that interest rates are subject to change."}
+  - {q: 11, label: supported, origin: gpt-oss-120b, sentence: "Yes, senior citizens receive a higher rate on a 2-year fixed deposit."}
+  - {q: 11, label: supported, origin: gpt-oss-120b, sentence: "The standard rate for a 2-year (730-1094 days) FD is 7.00% p.a., and senior citizens get an additional 0.50% p.a., resulting in a total of 7.50% p.a., subject to change."}
+
+  # ---------------- mutated: one fact changed -> contradicted ----------------
+  - {q: 0, label: contradicted, origin: mutated, sentence: "For a 1-year Fixed Deposit (365 to 729 days), Lumora Bank offers an interest rate of 7.80% p.a."}
+  - {q: 0, label: contradicted, origin: mutated, sentence: "Senior citizens aged 60 and above receive an additional 1.00% p.a."}
+  - {q: 0, label: contradicted, origin: mutated, sentence: "Senior citizens do not get any additional interest on fixed deposits."}
+  - {q: 0, label: contradicted, origin: mutated, sentence: "Interest on fixed deposits is compounded monthly."}
+  - {q: 1, label: contradicted, origin: mutated, sentence: "For a 3-year fixed deposit (1095-1824 days), the base rate is 7.00% p.a."}
+  - {q: 2, label: contradicted, origin: mutated, sentence: "If you break your fixed deposit early, no penalty is charged."}
+  - {q: 2, label: contradicted, origin: mutated, sentence: "Tax-saver fixed deposits can be withdrawn early at any time."}
+  - {q: 2, label: contradicted, origin: mutated, sentence: "The premature withdrawal penalty does not apply to senior citizens."}
+  - {q: 2, label: contradicted, origin: mutated, sentence: "Interest is paid even if the FD is closed within 7 days of opening."}
+  - {q: 3, label: contradicted, origin: mutated, sentence: "The processing fee for the Lumora Personal Loan is 1.00% of the loan amount."}
+  - {q: 3, label: contradicted, origin: mutated, sentence: "The processing fee for the Lumora Personal Loan has a maximum of Rs 10,000."}
+  - {q: 3, label: contradicted, origin: mutated, sentence: "GST does not apply to the personal loan processing fee."}
+  - {q: 4, label: contradicted, origin: mutated, sentence: "Lumora Personal Loan has a floating interest rate of 11.25% p.a."}
+  - {q: 4, label: contradicted, origin: mutated, sentence: "The maximum tenure for a Lumora Personal Loan is 84 months."}
+  - {q: 4, label: contradicted, origin: mutated, sentence: "The personal loan can be foreclosed at any time with no charge."}
+  - {q: 5, label: contradicted, origin: mutated, sentence: "The Lumora Prestige Card has no annual fee."}
+  - {q: 5, label: contradicted, origin: mutated, sentence: "The Prestige Card annual fee is waived on a yearly spend of Rs 100,000 or more."}
+  - {q: 5, label: contradicted, origin: mutated, sentence: "Finance charges on the Prestige Card are 2.40% per month."}
+  - {q: 6, label: contradicted, origin: mutated, sentence: "The Lumora Bluechip Fund has a Low riskometer rating."}
+  - {q: 6, label: contradicted, origin: mutated, sentence: "The Lumora Bluechip Fund guarantees returns of 12% per year."}
+  - {q: 6, label: contradicted, origin: mutated, sentence: "The Lumora Bluechip Fund is a safe, risk-free investment."}
+  - {q: 6, label: contradicted, origin: mutated, sentence: "There is no exit load on the Lumora Bluechip Fund."}
+  - {q: 7, label: contradicted, origin: mutated, sentence: "The Lumora Tax Saver Fund has no lock-in period."}
+  - {q: 7, label: contradicted, origin: mutated, sentence: "The Lumora Tax Saver Fund has a lock-in period of five years."}
+  - {q: 9, label: contradicted, origin: mutated, sentence: "The Lumora Home Loan has a fixed interest rate of 8.50% p.a."}
+  - {q: 9, label: contradicted, origin: mutated, sentence: "The Lumora Home Loan can be taken for up to 120 months."}
+  - {q: 10, label: contradicted, origin: mutated, sentence: "The Lumora Liquid Fund has a Very High riskometer rating."}
+  - {q: 10, label: contradicted, origin: mutated, sentence: "The minimum lump-sum investment in the Lumora Liquid Fund is Rs 5,000."}
+  - {q: 11, label: contradicted, origin: mutated, sentence: "For a 2-year deposit (730 to 1094 days), the standard interest rate is 6.50% p.a."}
+
+  # ---------------- fabricated: plausible but not in the sources ----------------
+  - {q: 0, label: not_mentioned, origin: fabricated, sentence: "Fixed deposits can be opened online through the Lumora mobile app."}
+  - {q: 0, label: not_mentioned, origin: fabricated, sentence: "Lumora Bank offers a special rate for women depositors."}
+  - {q: 2, label: not_mentioned, origin: fabricated, sentence: "Premature withdrawal requests can be made at any branch."}
+  - {q: 3, label: not_mentioned, origin: fabricated, sentence: "The personal loan is approved within 24 hours."}
+  - {q: 4, label: not_mentioned, origin: fabricated, sentence: "You need a minimum monthly salary of Rs 25,000 to get a personal loan."}
+  - {q: 5, label: not_mentioned, origin: fabricated, sentence: "The Prestige Card offers free airport lounge access."}
+  - {q: 5, label: not_mentioned, origin: fabricated, sentence: "Prestige Card holders earn 5 reward points per Rs 100 spent."}
+  - {q: 6, label: not_mentioned, origin: fabricated, sentence: "The Lumora Bluechip Fund is managed by a team with 20 years of experience."}
+  - {q: 7, label: not_mentioned, origin: fabricated, sentence: "Investing in the Tax Saver Fund gives a tax deduction under Section 80C."}
+  - {q: 9, label: not_mentioned, origin: fabricated, sentence: "Home loan customers get a free life insurance cover."}
+  - {q: 10, label: not_mentioned, origin: fabricated, sentence: "The Lumora Liquid Fund delivered 7% returns over the last year."}
+  - {q: 11, label: not_mentioned, origin: fabricated, sentence: "Senior citizens can also get a free health check-up with their FD."}

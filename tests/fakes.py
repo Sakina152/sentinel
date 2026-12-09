@@ -51,3 +51,35 @@ class FakeLLM:
         if self._error:
             raise self._error
         return self._reply
+
+
+class FakeNLI:
+    """Rule-based NLI model for tests.
+
+    rules: [(premise_substring, hypothesis_substring, (entail, contra, neutral))].
+    The first matching rule wins; otherwise the pair is neutral. Every pair the
+    checker sends is recorded, so tests can check WHICH sources were scored.
+    """
+
+    def __init__(self, rules=(), max_tokens: int = 512) -> None:
+        from sentinel.audit.nli import NLIScores
+
+        self._scores = NLIScores
+        self.rules = list(rules)
+        self.max_tokens = max_tokens
+        self.pairs: list[tuple[str, str]] = []
+
+    def count_tokens(self, text: str) -> int:
+        return len(text.split())
+
+    def predict_batch(self, pairs):
+        self.pairs.extend(pairs)
+        out = []
+        for premise, hypothesis in pairs:
+            for p_sub, h_sub, (e, c, n) in self.rules:
+                if p_sub in premise and h_sub in hypothesis:
+                    out.append(self._scores(e, c, n))
+                    break
+            else:
+                out.append(self._scores(0.05, 0.05, 0.9))
+        return out
