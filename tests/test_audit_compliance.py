@@ -77,3 +77,18 @@ def test_other_bank_mention_blocks():
 
 def test_personal_data_in_output_blocks():
     assert rules("Your PAN ABCPE1234F is linked.")["NO_PII_IN_OUTPUT"] is Severity.BLOCK
+
+
+# Fix 2g-i: "it"/"this" can carry the fund from the previous sentence.
+
+@pytest.mark.parametrize("follow_up", ["It is completely safe.", "Its returns are guaranteed.",
+                                       "This makes it a risk-free choice."])
+def test_guarantee_in_a_pronoun_sentence_after_a_fund_sentence_blocks(follow_up):
+    answer = f"The Lumora Bluechip Fund invests in large companies. {follow_up} {MF_DISCLAIMER}"
+    assert rules(answer)["MF_NO_GUARANTEE"] is Severity.BLOCK
+
+
+def test_pronoun_sentence_after_a_non_fund_sentence_is_not_an_mf_breach():
+    answer = ("Deposits are insured by DICGC up to Rs 5 lakh. It is safe up to that limit. "
+              f"The Bluechip Fund is market-linked. {MF_DISCLAIMER} Rates are subject to change.")
+    assert "MF_NO_GUARANTEE" not in rules(answer)

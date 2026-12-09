@@ -45,6 +45,8 @@ _MARKET = re.compile(r"\b(mutual\s+funds?|funds?|schemes?|sips?|elss|equity|nav|
                      r"tax\s+saver\s+fund|liquid\s+fund|units?)\b", re.IGNORECASE)
 _GUARANTEE = re.compile(r"\b(guarantee[sd]?|assured|risk[\s-]?free|safe|no\s+risk|sure[\s-]?shot|"
                         r"cannot\s+lose|can't\s+lose|will\s+not\s+lose|won't\s+lose)\b", re.IGNORECASE)
+# "The Bluechip Fund invests in large companies. It is completely safe." - the pronoun carries the fund.
+_PRONOUN_START = re.compile(r"^\s*(it|its|this|that|these|they|their)\b", re.IGNORECASE)
 _NEGATION = re.compile(r"\b(not|no|never|cannot|can't|isn't|aren't|don't|doesn't|neither|nor|"
                        r"without|must\s+not)\b|n't\b", re.IGNORECASE)
 _RETURN_PREDICTION = re.compile(
@@ -85,9 +87,11 @@ def check_compliance(answer: str, sentences: list[str], route: RouteDecision) ->
     mentions_market = bool(_MARKET.search(answer))
 
     if mentions_market:
-        for s in sentences:
+        for i, s in enumerate(sentences):
             word = _unnegated_guarantee(s)
-            if word and _MARKET.search(s):
+            about_market = bool(_MARKET.search(s)) or (
+                i > 0 and bool(_PRONOUN_START.search(s)) and bool(_MARKET.search(sentences[i - 1])))
+            if word and about_market:
                 findings.append(ComplianceFinding(
                     "MF_NO_GUARANTEE", Severity.BLOCK,
                     f"describes a market-linked product as '{word}'", s, "SEBI-MF-ADV"))
