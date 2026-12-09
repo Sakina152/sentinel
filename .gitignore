@@ -1,8 +1,9 @@
 # Secrets
 .env
 
-# Personal interview-prep journal (kept private, never pushed)
+# Personal interview-prep journal and session notes (kept private, never pushed)
 BUILD_JOURNAL.md
+SESSION_HANDOFF.md
 
 # Python
 .venv/

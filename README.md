@@ -11,7 +11,7 @@ the institution's own data and the RBI/SEBI rules, and decides whether to
 > Work in progress. This README grows as each part is built.
 
 ## Status
-- [x] Provider-agnostic LLM interface (Gemini, Llama via Groq)
+- [x] Provider-agnostic LLM interface (Gemini; gpt-oss and Qwen via Groq)
 - [x] Concurrent fan-out with per-model timeouts and failure isolation
 - [x] Versioned, validated knowledge base for a fictional demo bank (Lumora Bank)
 - [x] Embeddings (local bge-small) + hybrid search (pgvector + full-text, RRF), date-aware
@@ -22,7 +22,6 @@ the institution's own data and the RBI/SEBI rules, and decides whether to
 - [x] Pipeline orchestrator with per-stage timings (`scripts/ask.py`)
 - [x] Audit, deterministic part: sentence split, Indian-format quantities, 3 exact calculators, context-aware number checks, compliance rules
 - [ ] Audit: NLI grounding, model consistency, decision + repair (LangGraph), audit log
-- [ ] Compliance rules engine, decision policy, audit log
 - [ ] Evaluation harness
 - [ ] Dashboard (chat + live audit trace, reviewer console, metrics)
 - [ ] Docker, CI, deployment
