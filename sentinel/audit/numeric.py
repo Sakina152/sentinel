@@ -48,8 +48,9 @@ class NumericFinding:
 
 
 _FD = re.compile(r"\b(fixed\s+deposits?|fds?|deposits?|term\s+deposits?)\b", re.IGNORECASE)
+# "penalty" / "reduced rate" also signal early closure: "after the 1.00% penalty ... 6.50%" (eval dev product_fd-019).
 _PREMATURE = re.compile(r"\b(break|breaking|premature|prematurely|early|before\s+maturity|"
-                        r"close|closed|closing|withdraw\w*)\b", re.IGNORECASE)
+                        r"close|closed|closes|closing|withdraw\w*|penalty|reduced\s+rate)\b", re.IGNORECASE)
 _LOAN = re.compile(r"\b(loan|emi)\b", re.IGNORECASE)
 _EMI = re.compile(r"\bemi\b", re.IGNORECASE)
 _FEE = re.compile(r"\b(processing|fee|charges?)\b", re.IGNORECASE)

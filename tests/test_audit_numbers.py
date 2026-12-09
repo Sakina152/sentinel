@@ -171,3 +171,16 @@ def test_loan_emi(checker):
 def test_regulatory_amounts_verified(checker):
     found = checker.check(["Deposits are insured by DICGC up to Rs 5 lakh per depositor."], "q", TODAY)
     assert found[0].verdict is NumVerdict.VERIFIED
+
+
+# --------------------------------------------- round 2 fixes (from DEV eval cases)
+
+def test_penalty_wording_counts_as_premature(checker):
+    # Dev eval item product_fd-019 (correct answer): "penalty" alone, no "break/close/early" word.
+    q = "A 62 year old closes a fresh 3 year deposit after 800 days. Which rate is paid?"
+    s = "After the 1.00% penalty on a deposit held 800 days, the rate paid is 6.50% per annum."
+    assert [(f.text, f.verdict) for f in checker.check([s], q, date(2026, 12, 1))] == [
+        ("1.00%", NumVerdict.VERIFIED), ("6.50%", NumVerdict.VERIFIED)]
+    # ...and a wrong rate in the same wording is still caught.
+    (_, bad) = checker.check([s.replace("6.50%", "6.20%")], q, date(2026, 12, 1))
+    assert bad.verdict is NumVerdict.CONTRADICTED
