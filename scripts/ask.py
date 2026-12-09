@@ -49,6 +49,7 @@ async def main(question: str, as_of: date) -> None:
     if r.audit:
         _print_audit(r.audit)
     print(f"\nTimings (ms): {r.timings_ms}")
+    print(f"Audit log row : {r.log_id}" if r.log_id else f"Audit log     : NOT WRITTEN ({r.log_error})")
 
 
 def _print_audit(a) -> None:
