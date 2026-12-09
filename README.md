@@ -25,7 +25,10 @@ the institution's own data and the RBI/SEBI rules, and decides whether to
       DeBERTa-v3-xsmall cross-encoder (ONNX, int8: 86 MB, ~12–15 ms per pair on CPU),
       relevance-filtered sources, thresholds chosen by cross-validation (held-out macro-F1 0.79)
 - [ ] Audit: model consistency, decision + repair (LangGraph), audit log
-- [ ] Evaluation harness
+- [x] Evaluation set: 200 hand-written held-out questions (13 categories, 25/75 dev/test), every expected
+      fact recomputed from the versioned KB; planted-error generator (7 kinds); metrics with Wilson 95% CIs.
+      Deterministic audit alone catches 73.1% of planted errors on the test split
+- [ ] Evaluation harness: full run (Sentinel vs single model), once the audit workflow is wired in
 - [ ] Dashboard (chat + live audit trace, reviewer console, metrics)
 - [ ] Docker, CI, deployment
 
