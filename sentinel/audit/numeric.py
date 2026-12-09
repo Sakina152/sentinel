@@ -259,7 +259,7 @@ class NumericChecker:
                     findings.append(NumericFinding(idx, q.text, "money", NumVerdict.VERIFIED, "product_difference"))
                     continue
                 findings.append(self._check_money(idx, q, sentence, days or q_days, gt, senior_options,
-                                                  principal, q_days, loan or _loan_for(sentence, gt.loans), topic,
+                                                  principal, loan or _loan_for(sentence, gt.loans), topic,
                                                   scope))
         return findings
 
@@ -300,7 +300,7 @@ class NumericChecker:
     # ---------------------------------------------------------------- money
 
     def _check_money(self, idx: int, q: Quantity, sentence: str, days: list[int], gt: _GroundTruth,
-                     seniors: tuple[bool, ...], principal: Decimal | None, q_days: list[int],
+                     seniors: tuple[bool, ...], principal: Decimal | None,
                      loan: LoanProduct | None, topic: str | None, scope: list[_Product]) -> NumericFinding:
         value = q.value
         if principal is not None and value == principal:
@@ -316,8 +316,10 @@ class NumericChecker:
             says_emi, says_fee = bool(_EMI.search(sentence)), bool(_FEE.search(sentence))
             if not (says_emi or says_fee):  # carried context ("the total is Rs 17,700"): either may apply
                 says_emi = says_fee = True
-            if says_emi and q_days:
-                months = round(q_days[0] * 12 / 365)
+            # The tenure stated in this sentence, else the question's: "over 36 months has an EMI of
+            # Rs 12,484.15" is wrong even when the question said 5 years (eval dev product_loan-007).
+            if says_emi and days:
+                months = round(days[0] * 12 / 365)
                 expected.append(("loan_emi", emi(principal, loan.interest_rate, months)))
             if says_fee:
                 fee, gst, total = processing_fee(loan, principal, gt.loan_gst)

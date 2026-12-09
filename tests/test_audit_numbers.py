@@ -302,3 +302,15 @@ def test_unknown_age_gets_the_senior_rate_only_when_the_sentence_says_senior(che
     assert checker.check(["A 5 year deposit earns 7.00% per annum."], q, D1)[0].verdict is NumVerdict.CONTRADICTED
     s = "Senior citizens get 7.00% per annum on a 5 year deposit."
     assert checker.check([s], q, D1)[0].verdict is NumVerdict.VERIFIED
+
+
+# Fix 2f: an EMI must fit the tenure stated in its own sentence.
+
+@pytest.mark.parametrize("stated, verdict", [("60 months", NumVerdict.VERIFIED),
+                                             ("36 months", NumVerdict.CONTRADICTED)])
+def test_emi_is_checked_against_the_tenure_in_the_same_sentence(checker, stated, verdict):
+    # Dev planted error product_loan-007: "over 60 months" -> "over 36 months", EMI left as is.
+    s = f"At 9.10% per annum, a Rs 6 lakh car loan over {stated} has an EMI of about Rs 12,484.15."
+    money = [f for f in checker.check([s], "I want 6 lakh for a car over 5 years. What will I pay each month?", D1)
+             if f.kind == "money" and f.text != "Rs 6 lakh"]
+    assert [f.verdict for f in money] == [verdict]
