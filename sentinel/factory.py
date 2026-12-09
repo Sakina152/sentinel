@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import AsyncIterator
 
 from sentinel.audit.grounding import GroundingChecker
+from sentinel.audit.log import AuditLogStore
 from sentinel.audit.nli import OnnxNLIModel
 from sentinel.audit.numeric import NumericChecker
 from sentinel.audit.workflow import AuditWorkflow
@@ -65,6 +66,7 @@ async def open_sentinel(settings: Settings, institution_id: str = "lumora_bank",
             answering_clients=clients,
             model_timeout_s=settings.model_timeout_s,
             auditor=build_auditor(settings, data, institution.name) if audit else None,
+            audit_log=AuditLogStore(conn) if audit else None,
         )
     finally:
         await conn.close()

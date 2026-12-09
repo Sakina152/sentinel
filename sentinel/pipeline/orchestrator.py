@@ -6,15 +6,18 @@
       → [3] retrieve sources      (hybrid search, only versions valid today)
       → [4] two models in parallel (structured answers with cited claims)
       → [5] audit agent           (numbers, compliance, NLI, consistency → allow / repair / flag / block)
+      → [6] audit log             (append-only record of everything above, masked)
 """
 
 from __future__ import annotations
 
+import logging
 import time
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Protocol, Sequence
 
+from sentinel.audit.log import to_record
 from sentinel.audit.workflow import AuditOutcome
 from sentinel.generation import Candidate, Source, build_request, generate_candidates, number_sources
 from sentinel.llm.base import LLMClient
@@ -32,6 +35,13 @@ class SupportsRoute(Protocol):
     async def route(self, question: str) -> RouteDecision: ...
 
 
+class SupportsAuditLog(Protocol):
+    async def append(self, record: dict) -> int: ...
+
+
+log = logging.getLogger(__name__)
+
+
 class SupportsAudit(Protocol):
     async def run(self, question: str, as_of: date, route: RouteDecision, sources: Sequence[Source],
                   candidates: Sequence[Candidate]) -> AuditOutcome: ...
@@ -47,6 +57,8 @@ class PipelineResult:
     candidates: list[Candidate] = field(default_factory=list)
     timings_ms: dict[str, float] = field(default_factory=dict)
     audit: AuditOutcome | None = None
+    log_id: int | None = None      # row id in the audit log (None = not logged)
+    log_error: str | None = None   # set when writing the audit log failed
 
     @property
     def canned_reply(self) -> str | None:
@@ -80,7 +92,8 @@ class _Timer:
 class Sentinel:
     def __init__(self, *, institution_id: str, bank_name: str, router: SupportsRoute,
                  retriever: SupportsSearch, answering_clients: Sequence[LLMClient],
-                 model_timeout_s: float, top_n_sources: int = 6, auditor: SupportsAudit | None = None) -> None:
+                 model_timeout_s: float, top_n_sources: int = 6, auditor: SupportsAudit | None = None,
+                 audit_log: SupportsAuditLog | None = None) -> None:
         self.institution_id = institution_id
         self.bank_name = bank_name
         self._router = router
@@ -89,6 +102,7 @@ class Sentinel:
         self._timeout_s = model_timeout_s
         self._top_n = top_n_sources
         self._auditor = auditor  # None = stop after generation (used by some tests and scripts)
+        self._audit_log = audit_log  # None = don't persist (tests, scripts)
 
     async def handle(self, question: str, as_of: date | None = None) -> PipelineResult:
         as_of = as_of or date.today()
@@ -102,6 +116,7 @@ class Sentinel:
         result = PipelineResult(masked.text, masked.counts(), decision, as_of)
         if decision.action is not Action.ANSWER:
             result.timings_ms = timer.timings
+            await self._write_log(result)
             return result  # canned reply: no retrieval, no LLM call
 
         with timer.stage("retrieve"):
@@ -119,4 +134,16 @@ class Sentinel:
                                                        result.candidates)
 
         result.timings_ms = timer.timings
+        await self._write_log(result)
         return result
+
+    async def _write_log(self, result: PipelineResult) -> None:
+        """Persist the decision. A logging failure must not hide a safe answer from the
+        customer, so it is recorded on the result and logged loudly instead of raised."""
+        if self._audit_log is None:
+            return
+        try:
+            result.log_id = await self._audit_log.append(to_record(result, self.institution_id))
+        except Exception as exc:  # noqa: BLE001 - any DB/serialisation error
+            result.log_error = f"{type(exc).__name__}: {exc}"
+            log.error("AUDIT LOG WRITE FAILED (answer still returned): %s", result.log_error)
