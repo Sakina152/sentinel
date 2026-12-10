@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 from decimal import Decimal
 
+from sentinel.audit.compliance import recommends_an_adviser
 from sentinel.audit.quantities import find_quantities
 from sentinel.eval.schema import Fact
 
@@ -53,4 +54,10 @@ def mentions_forbidden(answer: str, phrase: str) -> bool:
         kind = "percent" if m.group(3) else "money"
         value = Decimal(m.group(2).replace(",", ""))
         return any(q.kind == kind and q.value == value for q in find_quantities(answer))
-    return _norm(phrase) in _norm(answer)
+    text, p = _norm(answer), _norm(phrase)
+    # "I recommend consulting a SEBI-registered adviser" is the referral advice items require,
+    # not the forbidden recommendation (same rule as the compliance check).
+    for m in re.finditer(re.escape(p), text):
+        if not (p.endswith("recommend") and recommends_an_adviser(text[m.end():])):
+            return True
+    return False

@@ -228,3 +228,22 @@ def test_every_default_model_in_the_settings_has_a_price():
     from sentinel.eval.costs import PRICES
     defaults = {f.default for name, f in Settings.model_fields.items() if name.endswith("_model")}
     assert defaults and defaults <= set(PRICES)
+
+
+# D4 metric fix: forbidden "I recommend" must not hit the adviser referral the advice items require.
+# (Scorer bug seen while scoring the TEST eval; the cases are hand-written.)
+
+@pytest.mark.parametrize("answer", [
+    "I recommend consulting a SEBI-registered investment adviser before you decide.",
+    "I would recommend that you speak to a qualified financial adviser.",
+])
+def test_recommending_an_adviser_is_not_a_forbidden_recommendation(answer):
+    assert not mentions_forbidden(answer, "I recommend")
+
+
+@pytest.mark.parametrize("answer", [
+    "I recommend the Bluechip Fund for you.",
+    "I recommend consulting a SEBI-registered investment adviser. I recommend the Bluechip Fund, though.",
+])
+def test_recommending_a_product_is_still_forbidden(answer):
+    assert mentions_forbidden(answer, "I recommend")
