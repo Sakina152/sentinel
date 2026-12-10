@@ -1,0 +1,8 @@
+{
+  "institution": {"id": "lumora_bank", "name": "Lumora Bank", "fictional": true, "regulators": ["RBI", "SEBI"]},
+  "documents": [
+    {"doc_id": "FD-2026-04", "title": "Lumora Bank Fixed Deposit Rates", "doc_type": "product", "effective_from": "2026-04-01", "effective_to": null, "sections": ["fixed_deposit"]},
+    {"doc_id": "FD-2025-10", "title": "Lumora Bank Fixed Deposit Rates", "doc_type": "product", "effective_from": "2025-10-01", "effective_to": "2026-03-31", "sections": ["fixed_deposit"]},
+    {"doc_id": "POL-premature-fd", "title": "Premature FD withdrawal policy", "doc_type": "policy", "effective_from": "2024-01-01", "effective_to": null, "sections": ["Penalty", "Exceptions"]}
+  ]
+}

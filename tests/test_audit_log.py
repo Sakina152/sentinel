@@ -39,6 +39,9 @@ async def test_record_keeps_everything_needed_to_reconstruct_a_repair(lumora, so
     assert [c["status"] for c in d["candidates"]] == ["ok", "timeout"]
     assert d["candidates"][1]["text"] is None and "30s" in d["candidates"][1]["error"]
     assert all(s["effective_from"] for s in d["sources"])  # which document VERSION was used
+    assert all(s["text"] and s["title"] for s in d["sources"])  # the exact source text the answer was checked against
+    a0 = d["audits"][0]
+    assert a0["sentences"] and len(a0["grounding"]) <= len(a0["sentences"])  # verdicts point at these sentences
     issues = [i["code"] for a in d["audits"] for i in a["issues"]]
     assert issues, "the wrong 12.25% must be recorded as an issue"
     assert d["repair"]["model"] == "groq:qwen" and d["repaired"] is not None

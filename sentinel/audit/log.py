@@ -54,6 +54,7 @@ def _mask(text: str | None) -> str | None:
 def _audit_json(audit) -> dict:
     return {
         "model": audit.model, "text": _mask(audit.text), "insufficient": audit.insufficient,
+        "sentences": [_mask(x) for x in audit.sentences],
         "numeric": _plain(audit.numeric), "compliance": _plain(audit.compliance),
         "grounding": [{"index": g.index, "verdict": g.verdict.value, "entailment": g.entailment,
                        "contradiction": g.contradiction, "source_id": g.source_id} for g in audit.grounding],
@@ -79,6 +80,7 @@ def to_record(result, institution_id: str) -> dict:
         "chosen_model": d.model if d else None,
         "detail": {
             "sources": [{"sid": s.sid, "chunk_id": s.chunk.chunk_id, "doc_id": s.chunk.doc_id,
+                         "title": s.chunk.title, "section": s.chunk.section, "text": s.chunk.content,
                          "effective_from": s.chunk.effective_from.isoformat()} for s in result.sources],
             "candidates": [{"model": c.model, "status": c.status.value, "latency_ms": c.latency_ms,
                             "text": _mask(c.answer.answer) if c.ok else None, "error": _mask(c.error),

@@ -1,0 +1,1 @@
+{"status": "ok", "nli": true, "db": true, "models": {"answer": ["groq:openai/gpt-oss-120b", "groq:qwen/qwen3.8-27b"], "repair": "groq:openai/gpt-oss-20b", "router_fallback": "groq:openai/gpt-oss-20b"}, "institution": "lumora_bank"}
