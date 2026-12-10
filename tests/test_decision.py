@@ -43,24 +43,25 @@ def test_compliance_severities_map_to_actions():
     assert issues[0].sentence_index == 0
 
 
-def test_nli_contradiction_with_verified_numbers_is_only_a_flag():
-    """User's policy (2026-12-09): trust the exact calculators over the small NLI model."""
-    issues = classify(S, [num(1, "Rs 500", NumVerdict.VERIFIED)], [], [ground(1, GroundVerdict.CONTRADICTED)])
-    assert codes(issues) == [("NLI_CONTRADICTED_NUMBERS_VERIFIED", IssueSeverity.FLAG)]
-
-
-def test_nli_contradiction_without_verified_numbers_needs_repair():
+def test_nli_is_not_used_on_sentences_with_a_rate_or_amount():
+    """User's policy (2026-12-10), measured on the eval: NLI can't tell which rate-table row applies,
+    so amounts are left to the exact numeric checker."""
+    assert classify(S, [num(1, "Rs 500", NumVerdict.VERIFIED)], [], [ground(1, GroundVerdict.CONTRADICTED)]) == []
+    assert classify(S, [], [], [ground(0, GroundVerdict.CONTRADICTED), ground(1, GroundVerdict.NOT_MENTIONED)]) == []
+    # a wrong amount is still caught, by the numeric layer
     issues = classify(S, [num(1, "Rs 500", NumVerdict.UNSUPPORTED)], [], [ground(1, GroundVerdict.CONTRADICTED)])
-    assert ("NLI_CONTRADICTED", IssueSeverity.REPAIR) in codes(issues)
+    assert codes(issues) == [("NUM_UNSUPPORTED", IssueSeverity.REPAIR)]
+
+
+def test_nli_contradiction_on_a_sentence_without_amounts_needs_repair():
     issues = classify(S, [], [], [ground(2, GroundVerdict.CONTRADICTED)])
     assert codes(issues) == [("NLI_CONTRADICTED", IssueSeverity.REPAIR)]
 
 
-def test_not_mentioned_is_fine_only_when_its_numbers_are_verified():
-    # a derived number (e.g. an EMI) is verified by code even though no source sentence states it
-    assert classify(S, [num(1, "Rs 500", NumVerdict.VERIFIED)], [], [ground(1, GroundVerdict.NOT_MENTIONED)]) == []
+def test_not_mentioned_only_asks_for_review():
+    # "no source says this" flagged 68% of correct answers in the eval: a reviewer samples it, no rewrite
     issues = classify(S, [], [], [ground(2, GroundVerdict.NOT_MENTIONED)])
-    assert codes(issues) == [("NLI_NOT_MENTIONED", IssueSeverity.REPAIR)]
+    assert codes(issues) == [("NLI_NOT_MENTIONED", IssueSeverity.FLAG)]
 
 
 def test_supported_and_skipped_sentences_raise_nothing():
@@ -121,7 +122,8 @@ def test_safe_partial_keeps_only_verified_sentences():
     a = audit("a", numeric=[num(1, "Rs 950", NumVerdict.CONTRADICTED)])
     partial = safe_partial(a)
     assert S[1] not in partial and S[0] in partial and partial.endswith(PARTIAL_NOTE)
-    everything_wrong = audit("a", grounding=[ground(k, GroundVerdict.NOT_MENTIONED) for k in range(3)])
+    everything_wrong = audit("a", numeric=[num(0, "12.25%", NumVerdict.CONTRADICTED), num(1, "Rs 950", NumVerdict.CONTRADICTED)],
+                             grounding=[ground(2, GroundVerdict.CONTRADICTED)])
     assert safe_partial(everything_wrong) is None and safe_partial(None) is None
 
 
@@ -172,7 +174,7 @@ def test_a_real_answer_beats_i_dont_know_even_with_a_fixable_problem():
     EMI answer with one unsupported hedge sentence."""
     dont_know = CandidateAudit("gemini", "I do not have that information.", ["I do not have that information."],
                                grounding=[GroundingFinding(0, "x", GroundVerdict.SKIPPED)], insufficient=True)
-    useful = audit("gpt", grounding=[ground(0, GroundVerdict.SUPPORTED), ground(2, GroundVerdict.NOT_MENTIONED)])
+    useful = audit("gpt", grounding=[ground(0, GroundVerdict.SUPPORTED), ground(2, GroundVerdict.CONTRADICTED)])
     assert useful.needs_repair
     assert choose([dont_know, useful]).model == "gpt"
 

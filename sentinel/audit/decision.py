@@ -8,15 +8,16 @@ Each finding becomes an Issue with a severity that says what to DO about it:
   BLOCK     a blocking compliance rule (guarantee, return prediction, personal
             advice, other banks, PII). Try one repair; if it's still there, BLOCK.
   REPAIR    a wrong or unsupported fact: number CONTRADICTED / UNSUPPORTED, or a
-            sentence the sources contradict / don't mention. Needs one LLM rewrite.
+            sentence without amounts that the sources contradict. Needs one LLM rewrite.
   CODE_FIX  fixable by code, no LLM: missing SEBI disclaimer, missing
             "subject to change", missing adviser referral.
   FLAG      keep the answer, but log it for a human to sample (low priority).
 
-Policy (approved by the user on 2026-12-09):
-- NLI says CONTRADICTED but every number in that sentence is VERIFIED by the
-  exact calculators -> FLAG only. The small NLI model can't do tier lookups
-  ("you owe Rs 3,000, so the fee is Rs 500" is correct but looked contradicted).
+Policy (approved by the user on 2026-12-09, NLI part updated 2026-12-10 from the eval):
+- Rates and rupee amounts are judged only by the exact numeric checker. NLI decides
+  only on sentences without them: CONTRADICTED -> REPAIR, NOT_MENTIONED -> FLAG.
+  (The small NLI model can't do tier lookups: "you owe Rs 3,000, so the fee is Rs 500"
+  is correct but looked contradicted.)
 - Auto-repair ONCE, re-audit, then: clean -> answer; blocking rule left -> BLOCK;
   facts still wrong -> FLAG with a safe partial answer (verified sentences only).
 """
@@ -31,6 +32,7 @@ from enum import Enum
 from sentinel.audit.compliance import ComplianceFinding, Severity
 from sentinel.audit.grounding import GroundingFinding, GroundVerdict
 from sentinel.audit.numeric import NumericFinding, NumVerdict
+from sentinel.audit.quantities import find_quantities, of_kind
 from sentinel.generation.prompt import MF_DISCLAIMER
 
 
@@ -121,6 +123,12 @@ class CandidateAudit:
         return [s for k, s in enumerate(self.sentences) if k not in bad]
 
 
+def _has_amount(sentence: str) -> bool:
+    """A rate (%) or rupee amount: the numeric checker's job, not NLI's."""
+    q = find_quantities(sentence)
+    return bool(of_kind(q, "percent") or of_kind(q, "money"))
+
+
 def _sentence_of(evidence: str | None, sentences: list[str]) -> int | None:
     if not evidence:
         return None
@@ -133,9 +141,7 @@ def _sentence_of(evidence: str | None, sentences: list[str]) -> int | None:
 def classify(sentences: list[str], numeric: list[NumericFinding], compliance: list[ComplianceFinding],
              grounding: list[GroundingFinding]) -> list[Issue]:
     issues: list[Issue] = []
-    nums_by_sentence: dict[int, list[NumericFinding]] = {}
     for f in numeric:
-        nums_by_sentence.setdefault(f.sentence_index, []).append(f)
         if f.verdict is NumVerdict.CONTRADICTED:
             issues.append(Issue(Layer.NUMERIC, IssueSeverity.REPAIR, "NUM_CONTRADICTED",
                                 f"{f.text} is wrong (expected {f.expected})", f.sentence_index, f.text))
@@ -153,19 +159,19 @@ def classify(sentences: list[str], numeric: list[NumericFinding], compliance: li
         issues.append(Issue(Layer.COMPLIANCE, sev, c.rule_id, c.message,
                             _sentence_of(c.evidence, sentences), c.evidence))
 
+    # NLI policy, measured on the eval (Session B, round 2, 2026-12-09) and approved by the user 2026-12-10:
+    # NLI can't tell which row of a rate table applies, so on sentences WITH a rate or rupee amount its
+    # contradictions were almost all false (31.6% of correct answers flagged). Amounts belong to the exact
+    # numeric checker; NLI decides only on sentences without them. "Not mentioned" alone is weak evidence
+    # (it flagged 68% of correct answers when counted), so it asks for human review, never a rewrite.
     for g in grounding:
-        nums = nums_by_sentence.get(g.index, [])
-        numbers_verified = bool(nums) and all(n.verdict is NumVerdict.VERIFIED for n in nums)
+        if g.index >= len(sentences) or _has_amount(sentences[g.index]):
+            continue  # the numeric layer already checked every amount in this sentence
         if g.verdict is GroundVerdict.CONTRADICTED:
-            if numbers_verified:  # user's policy: trust the exact calculators, flag for sampling
-                issues.append(Issue(Layer.NLI, IssueSeverity.FLAG, "NLI_CONTRADICTED_NUMBERS_VERIFIED",
-                                    "NLI saw a contradiction but every number is verified", g.index, g.evidence))
-            else:
-                issues.append(Issue(Layer.NLI, IssueSeverity.REPAIR, "NLI_CONTRADICTED",
-                                    f"contradicted by source {g.source_id}", g.index, g.evidence))
-        elif g.verdict is GroundVerdict.NOT_MENTIONED and not numbers_verified:
-            # A derived number the calculators verified (e.g. an EMI) is fine without a source sentence.
-            issues.append(Issue(Layer.NLI, IssueSeverity.REPAIR, "NLI_NOT_MENTIONED",
+            issues.append(Issue(Layer.NLI, IssueSeverity.REPAIR, "NLI_CONTRADICTED",
+                                f"contradicted by source {g.source_id}", g.index, g.evidence))
+        elif g.verdict is GroundVerdict.NOT_MENTIONED:
+            issues.append(Issue(Layer.NLI, IssueSeverity.FLAG, "NLI_NOT_MENTIONED",
                                 "no source supports this sentence", g.index, None))
     return sorted(issues, key=lambda i: (_ORDER[i.severity], i.sentence_index or 0))
 
