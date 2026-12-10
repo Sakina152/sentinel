@@ -47,7 +47,7 @@ the institution's own data and the RBI/SEBI rules, and decides whether to
 - [x] HTTP API (FastAPI, SSE stage streaming, rate limits) and web app (Next.js: chat with live audit
       trace, reviewer console, audit-log browser, metrics, knowledge base; demo mode with real records)
 - [x] Dockerfile (fits Render's free 512 MB: 484 MB peak measured), CI (GitHub Actions), deploy guide
-- [x] Deployed demo on free tiers: backend on Render (`https://sentinel-ww78.onrender.com/api/health`), web on Vercel
+- [x] Deployed demo on free tiers: backend on Render (`https://sentinel-ww78.onrender.com/api/health`), web on Vercel (https://sentinel-two-wine.vercel.app)
 
 ## Demo data
 `data/institutions/lumora_bank/` holds a **fictional** bank's FD rates, loans,
