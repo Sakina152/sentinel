@@ -29,7 +29,8 @@ class Quantity:
     end: int
 
 
-_NUM = r"\d[\d,]*(?:\.\d+)?"
+# Digit groups may contain commas but end on a digit: "Rs 16,440, which" -> "Rs 16,440" (D4).
+_NUM = r"\d(?:[\d,]*\d)?(?:\.\d+)?"
 _PERCENT = re.compile(rf"(?<![\w.])({_NUM})\s?(?:%|percent\b|per\s?cent\b)", re.IGNORECASE)
 _MULT = r"(lakhs?|lacs?|crores?|cr)\b"
 _MONEY_PREFIXED = re.compile(rf"(?:₹|\bRs\.?|\bINR)\s?({_NUM})(?:\s?{_MULT})?", re.IGNORECASE)

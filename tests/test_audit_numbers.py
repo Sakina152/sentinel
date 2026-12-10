@@ -369,3 +369,13 @@ def test_a_plain_other_tenure_is_still_checked_on_its_own(checker):
     # Comparisons stay possible: the sentence's own tenure, not the question's.
     (f,) = checker.check(["For comparison, a 1 year fixed deposit earns 6.80% per annum."], "2 year FD rate?", D1)
     assert f.verdict is NumVerdict.VERIFIED
+
+
+@pytest.mark.parametrize("text, expected", [("The EMI is Rs 16,440, which is fixed.", "Rs 16,440"),
+                                            ("It earns 7.00%, compounded quarterly.", "7.00%"),
+                                            ("Deposit 1,00,000, then wait.", None)])
+def test_matched_text_has_no_trailing_comma(text, expected):
+    # D4(e): audit-log row 2 showed "Rs 16,440," (the value was right, the text kept the comma).
+    found = find_quantities(text)
+    assert [q.text for q in found] == ([expected] if expected else [])
+    assert all(not q.text.endswith(",") for q in found)
