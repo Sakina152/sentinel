@@ -29,7 +29,7 @@ from decimal import Decimal
 from enum import Enum
 
 from sentinel.audit.calculators import emi, fd_maturity, premature_rate, processing_fee
-from sentinel.audit.quantities import Quantity, find_age, find_quantities, of_kind
+from sentinel.audit.quantities import Quantity, find_age, find_quantities, months_to_days, of_kind
 from sentinel.kb.loader import InstitutionData
 from sentinel.kb.models import FDRateCard, LoanProduct, TenureOutOfRangeError
 
@@ -189,22 +189,31 @@ def _scoped(value: Decimal, kind: str, scope: list[_Product], gt: _GroundTruth) 
     return None
 
 
-# "(365 to 729 days)", "the 365-729 day slab": a range describes a slab, it isn't the deposit's tenure.
-_DAY_RANGE = re.compile(r"(\d[\d,]*)\s*(?:-|–|—|to)\s*(\d[\d,]*)\s*days?\b", re.IGNORECASE)
+# "(365 to 729 days)", "the 365-729 day slab", "for 1-2 years", "12 to 23 months": a range describes
+# a slab, it isn't the deposit's tenure.
+_RANGE = re.compile(r"(\d[\d,]*)\s*(?:-|–|—|to)\s*\d[\d,]*\s*(days?|months?|years?|yrs?)\b", re.IGNORECASE)
 
 
-def _tenure_days(sentence: str, days: list[int], q_days: list[int]) -> list[int]:
+def _to_days(n: str, unit: str) -> int:
+    value = Decimal(n.replace(",", ""))
+    u = unit.lower()
+    return int(value) if u.startswith("day") else months_to_days(value) if u.startswith("month") else int(value * 365)
+
+
+def _tenure_days(sentence: str, days: list[Quantity], q_days: list[int]) -> list[int]:
     """The tenure an FD rate in this sentence must fit.
 
     A slab range only says which slab the model thinks applies (UI session, real run: "a 2-year
-    FD (365 to 729 days) is 6.80%"), so its numbers are dropped; what's left is the stated tenure,
-    or the question's tenure when only a range was given. A plain tenure ("a 1 year FD earns
-    6.80%") is still checked on its own, so comparisons work.
+    FD (365 to 729 days) is 6.80%"), so tenures inside a range are dropped. What's left is the
+    stated tenure; else the question's; else the day each range starts ("for 1-2 years" = the
+    slab that starts at 1 year). A plain tenure ("a 1 year FD earns 6.80%") is still checked on
+    its own, so comparisons work.
     """
-    in_ranges = {int(n.replace(",", "")) for m in _DAY_RANGE.finditer(sentence) for n in m.groups()}
-    if not in_ranges:
-        return days
-    return [d for d in days if d not in in_ranges] or q_days
+    ranges = list(_RANGE.finditer(sentence))
+    if not ranges:
+        return [int(q.value) for q in days]
+    outside = [int(q.value) for q in days if not any(r.start() <= q.start < r.end() for r in ranges)]
+    return outside or q_days or [_to_days(r.group(1), r.group(2)) for r in ranges]
 
 
 def _is_difference(value: Decimal, products: list[_Product]) -> bool:
@@ -271,7 +280,7 @@ class NumericChecker:
             seen += [p for p in named if p not in seen]
             qs = find_quantities(sentence)
             days = [int(q.value) for q in of_kind(qs, "days")]
-            slab_days = _tenure_days(sentence, days, q_days)
+            slab_days = _tenure_days(sentence, of_kind(qs, "days"), q_days)
             if slab_days:
                 tenure = slab_days
             elif topic == "fd":

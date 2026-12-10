@@ -379,3 +379,22 @@ def test_matched_text_has_no_trailing_comma(text, expected):
     found = find_quantities(text)
     assert [q.text for q in found] == ([expected] if expected else [])
     assert all(not q.text.endswith(",") for q in found)
+
+
+# D4(d) follow-up: "for 1-2 years" is a slab range too (years, months or days), not a 2-year tenure.
+# (Reported by Session A from the test replay; reproduced with hand-written sentences.)
+
+_RANGE_SENTENCE = ("A fixed deposit earns a rate based on its tenure (for example {} p.a. for 1-2 years), "
+                   "but breaking it early costs a 1.00% penalty.")
+
+
+@pytest.mark.parametrize("rate, verdict", [("6.80%", NumVerdict.VERIFIED),        # the 1-2 year slab's rate
+                                           ("7.25%", NumVerdict.CONTRADICTED)])   # no slab rate for 1-2 years
+def test_a_year_range_is_checked_as_the_slab_it_starts(checker, rate, verdict):
+    found = checker.check([_RANGE_SENTENCE.format(rate)], "Should I break my FD to buy fund units?", D1)
+    assert found[0].verdict is verdict
+
+
+def test_a_month_range_with_a_question_tenure_uses_the_question(checker):
+    s = "Deposits of 12 to 23 months earn 6.80% per annum on a fixed deposit."
+    assert checker.check([s], "2 year FD rate?", D1)[0].verdict is NumVerdict.CONTRADICTED
