@@ -13,9 +13,10 @@ Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui + Recharts. Tests u
 |---|---|
 | `/` | Ask a question and watch the pipeline stream live (mask, route, retrieve, generate, audit, log). The result shows the decision and review level, the reasons, both model answers highlighted sentence by sentence, number and compliance findings, the repair diff, model agreement and the versioned sources. |
 | `/review` | Reviewer console: the review queue (must-review first), the full audit of an item, and approve/reject with a note. Review actions are append-only, so the log row never changes. |
-| `/log` | The audit log with action and needs-review filters. Click a row to open the full record. |
+| `/log` | The audit log with action (server-side `?action=`) and needs-review filters. Each row links to its record page. |
+| `/log/[id]` | One audit record by URL (shareable, with a copy-link button): the full audit view and its review history. Unknown or invalid ids show a "not found" state. In demo mode the ids are 1–6. |
 | `/metrics` | Offline eval (catch rate and false-positive rate with 95% intervals, catches by error kind before vs after the fixes) and live counts and latency. |
-| `/kb` | Knowledge-base document versions on a timeline. |
+| `/kb` | Knowledge-base document versions on a timeline, grouped by document `family`. |
 | `/about` | How the pipeline works, the four checks, the key numbers and the tech stack. |
 
 ## Run locally
@@ -56,7 +57,7 @@ The frontend needs no API keys.
 
 ```bash
 npm run lint        # ESLint
-npm run typecheck   # tsc --noEmit
+npm run typecheck   # next typegen && tsc --noEmit (route types are generated, so this works on a fresh clone)
 npm test            # Vitest: SSE parser, verdict/colour mapping, API client, mocks, diff
 npm run build       # production build
 ```

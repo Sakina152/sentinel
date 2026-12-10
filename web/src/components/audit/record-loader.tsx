@@ -3,6 +3,7 @@
 import { History, Lock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useResource } from "@/hooks/use-resource";
+import { ApiError } from "@/lib/api";
 import { LoadingState, ErrorState } from "@/components/states";
 import type { AuditRecord, ReviewEntry } from "@/lib/types";
 import { fmtDateTime } from "@/lib/format";
@@ -49,13 +50,17 @@ export function RecordLoader({
   id,
   version = 0,
   children,
+  notFound,
 }: {
   id: number;
   /** Bump to reload (e.g. after a review action). */
   version?: number;
   children?: (record: AuditRecord) => React.ReactNode;
+  /** Shown instead of the error box when the id does not exist (404). */
+  notFound?: React.ReactNode;
 }) {
   const { data, error, loading, reload } = useResource((api) => api.record(id), `record:${id}:${version}`);
+  if (error && notFound && error instanceof ApiError && error.kind === "not_found") return <>{notFound}</>;
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!data || (loading && data.log_id !== id)) return <LoadingState label={`Loading log row ${id}…`} />;
 

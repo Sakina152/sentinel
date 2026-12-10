@@ -1,7 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { RefreshCw, X } from "lucide-react";
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -9,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/states";
 import { ActionBadge, ModelName, ReviewBadge, ToneBadge } from "@/components/audit/badges";
-import { RecordLoader } from "@/components/audit/record-loader";
+import { recordPath } from "@/lib/record-link";
 import { useResource } from "@/hooks/use-resource";
 import { cn } from "@/lib/utils";
 import type { Action } from "@/lib/types";
@@ -22,15 +24,12 @@ const LIMIT = 100;
 export function LogPage() {
   const [action, setAction] = useState<string>("all");
   const [needsReview, setNeedsReview] = useState(false);
-  const [selected, setSelected] = useState<number | null>(null);
-  const detailRef = useRef<HTMLElement>(null);
-  const log = useResource((api) => api.log({ limit: LIMIT, needs_review: needsReview }), `log:${needsReview}`);
-  const rows = (log.data?.items ?? []).filter((r) => action === "all" || r.action === action);
-
-  function open(id: number) {
-    setSelected(id);
-    requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  }
+  const router = useRouter();
+  const log = useResource(
+    (api) => api.log({ limit: LIMIT, needs_review: needsReview, ...(action === "all" ? {} : { action: action as Action }) }),
+    `log:${needsReview}:${action}`,
+  );
+  const rows = log.data?.items ?? [];
 
   return (
     <div className="space-y-6">
@@ -64,7 +63,7 @@ export function LogPage() {
         </div>
         {log.data && (
           <span className="text-xs text-muted-foreground" aria-live="polite">
-            {rows.length} of {log.data.items.length} rows
+            {rows.length} {rows.length === 1 ? "row" : "rows"}{rows.length === LIMIT ? ` (newest ${LIMIT})` : ""}
           </span>
         )}
       </div>
@@ -90,26 +89,18 @@ export function LogPage() {
             </TableHeader>
             <TableBody>
               {rows.map((r) => (
-                <TableRow
-                  key={r.log_id}
-                  data-state={selected === r.log_id ? "selected" : undefined}
-                  className="cursor-pointer"
-                  onClick={() => open(r.log_id)}
-                >
+                <TableRow key={r.log_id} className="cursor-pointer" onClick={() => router.push(recordPath(r.log_id))}>
                   <TableCell className="font-mono text-xs tabular-nums">{r.log_id}</TableCell>
                   <TableCell className="text-xs whitespace-nowrap text-muted-foreground">{fmtDateTime(r.created_at)}</TableCell>
                   <TableCell className="max-w-md">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        open(r.log_id);
-                      }}
+                    <Link
+                      href={recordPath(r.log_id)}
+                      onClick={(e) => e.stopPropagation()}
                       className="line-clamp-2 text-left whitespace-normal hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                      aria-label={`Open log row ${r.log_id}: ${r.question_masked}`}
+                      aria-label={`Open audit record ${r.log_id}: ${r.question_masked}`}
                     >
                       {r.question_masked}
-                    </button>
+                    </Link>
                   </TableCell>
                   <TableCell><ActionBadge action={r.action} /></TableCell>
                   <TableCell>
@@ -126,17 +117,6 @@ export function LogPage() {
         </div>
       )}
 
-      {selected !== null && (
-        <section ref={detailRef} aria-label={`Log row ${selected}`} className="scroll-mt-20 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">Log row {selected}</h2>
-            <Button variant="ghost" size="sm" onClick={() => setSelected(null)}>
-              <X aria-hidden /> Close
-            </Button>
-          </div>
-          <RecordLoader id={selected} />
-        </section>
-      )}
     </div>
   );
 }

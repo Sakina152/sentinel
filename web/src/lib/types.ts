@@ -266,6 +266,10 @@ export interface Metrics {
 
 export interface KbDocument {
   doc_id: string;
+  /** Groups the versions of one document (e.g. "fd_rates"). */
+  family?: string;
+  /** Version id, e.g. "FD-2026-11". */
+  version?: string;
   title: string;
   doc_type: string;
   effective_from: string;

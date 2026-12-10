@@ -61,7 +61,7 @@ function Timeline({ versions, start, end }: { versions: KbDocument[]; start: num
         return (
           <li key={v.doc_id} className="grid grid-cols-1 gap-1 sm:grid-cols-[13rem_1fr] sm:items-center sm:gap-3">
             <div className="flex items-center gap-2 text-xs">
-              <span className="font-mono font-medium whitespace-nowrap" title={v.doc_id}>{shortId(v.doc_id)}</span>
+              <span className="font-mono font-medium whitespace-nowrap" title={v.doc_id}>{v.version ?? shortId(v.doc_id)}</span>
               {current ? <ToneBadge tone="green">in force</ToneBadge> : <ToneBadge tone="grey">superseded</ToneBadge>}
             </div>
             <div className="relative h-7 rounded bg-muted/50">
@@ -72,7 +72,7 @@ function Timeline({ versions, start, end }: { versions: KbDocument[]; start: num
                   current && "rounded-r-none",
                 )}
                 style={{ left: `${pos(from)}%`, width: `${Math.max(pos(to) - pos(from), 1)}%` }}
-                title={`${shortId(v.doc_id)}: ${fmtDate(v.effective_from)} → ${v.effective_to ? fmtDate(v.effective_to) : "no end date (current)"}`}
+                title={`${v.version ?? shortId(v.doc_id)}: ${fmtDate(v.effective_from)} → ${v.effective_to ? fmtDate(v.effective_to) : "no end date (current)"}`}
               >
                 {fmtDate(v.effective_from)} → {v.effective_to ? fmtDate(v.effective_to) : "current"}
               </div>
@@ -107,7 +107,10 @@ export function KbPage() {
 
 function KbBody({ docs, institution }: { docs: KbDocument[]; institution: { name: string; fictional: boolean; regulators: string[] } }) {
   const groups = new Map<string, KbDocument[]>();
-  for (const d of docs) groups.set(d.title, [...(groups.get(d.title) ?? []), d]);
+  for (const d of docs) {
+    const key = d.family ?? d.title;
+    groups.set(key, [...(groups.get(key) ?? []), d]);
+  }
   // Newest version first, whatever order the API returns.
   for (const v of groups.values()) v.sort((a, b) => b.effective_from.localeCompare(a.effective_from));
   const ordered = [...groups.entries()].sort(([, a], [, b]) => (TYPE_ORDER[a[0].doc_type] ?? 3) - (TYPE_ORDER[b[0].doc_type] ?? 3));
@@ -124,18 +127,19 @@ function KbBody({ docs, institution }: { docs: KbDocument[]; institution: { name
         </CardContent>
       </Card>
 
-      {ordered.map(([title, versions]) => {
+      {ordered.map(([family, versions]) => {
+        const title = versions[0].title;
         const { start, end } = axis(versions, docs);
         const ticks = monthTicks(start, end);
         return (
-        <Card key={title}>
+        <Card key={family}>
           <CardHeader>
             <CardTitle className="flex flex-wrap items-center gap-2 text-base">
               <FileText className="size-4 text-muted-foreground" aria-hidden /> {title}
               <ToneBadge tone="grey">{TYPE_LABEL[versions[0].doc_type] ?? versions[0].doc_type}</ToneBadge>
             </CardTitle>
             <CardDescription>
-              Sections: {[...new Set(versions.flatMap((v) => v.sections))].map((s) => s.replace(/_/g, " ")).join(", ")}
+              {versions[0].doc_type === "product_data" ? "Products" : "Sections"}: {[...new Set(versions.flatMap((v) => v.sections))].map((s) => s.replace(/_/g, " ")).join(", ")}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-1">

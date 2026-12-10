@@ -4,6 +4,7 @@
 import * as mock from "./mock";
 import { readSse } from "./sse";
 import type {
+  Action,
   AskRequest,
   AuditRecord,
   Health,
@@ -124,7 +125,7 @@ export interface SentinelApi {
   demo: boolean;
   health(): Promise<Health>;
   askStream(req: AskRequest, h: StreamHandlers, signal?: AbortSignal): Promise<AskResult>;
-  log(params?: { limit?: number; needs_review?: boolean }): Promise<LogList>;
+  log(params?: { limit?: number; needs_review?: boolean; action?: Action }): Promise<LogList>;
   record(id: number): Promise<AuditRecord>;
   reviews(): Promise<LogList>;
   review(id: number, body: ReviewRequest): Promise<ReviewAction>;
@@ -171,6 +172,7 @@ export const httpApi: SentinelApi = {
     const q = new URLSearchParams();
     if (p.limit) q.set("limit", String(p.limit));
     if (p.needs_review !== undefined) q.set("needs_review", String(p.needs_review));
+    if (p.action) q.set("action", p.action);
     const qs = q.toString();
     return http<LogList>(`/api/log${qs ? `?${qs}` : ""}`);
   },
@@ -190,7 +192,7 @@ const demoApi: SentinelApi = {
     const { record, exact } = await mock.mockAskStream(req, h.onStage, signal);
     return { record: normalizeRecord(record), exact };
   },
-  log: async (p = {}) => (await tick(), mock.mockLog(p.limit ?? 50, p.needs_review ?? false)),
+  log: async (p = {}) => (await tick(), mock.mockLog(p.limit ?? 50, p.needs_review ?? false, p.action)),
   async record(id) {
     await tick();
     const r = mock.mockRecord(id);

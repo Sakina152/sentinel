@@ -57,6 +57,17 @@ describe("httpApi.askStream", () => {
   });
 });
 
+describe("httpApi.log", () => {
+  it("sends the action filter to the backend", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ items: [] })));
+    vi.stubGlobal("fetch", fetchMock);
+    await httpApi.log({ limit: 100, needs_review: true, action: "route:redirect" });
+    const url = new URL(String(fetchMock.mock.calls[0][0]), "http://x");
+    expect(url.pathname).toBe("/api/log");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ limit: "100", needs_review: "true", action: "route:redirect" });
+  });
+});
+
 describe("errorMessage", () => {
   it("falls back to a friendly quota message when there is no detail", () => {
     expect(errorMessage(new ApiError("HTTP 429", 429, "quota"))).toMatch(/quota reached/);

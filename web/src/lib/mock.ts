@@ -142,9 +142,13 @@ function newestFirst(a: AuditRecord, b: AuditRecord): number {
   return (b.created_at ?? "").localeCompare(a.created_at ?? "");
 }
 
-export function mockLog(limit = 50, needsReview = false): LogList {
+export function mockLog(limit = 50, needsReview = false, action?: Action): LogList {
   const rows = [...log].sort(newestFirst).map(toItem);
-  return { items: rows.filter((r) => !needsReview || r.review !== "none").slice(0, limit) };
+  return {
+    items: rows
+      .filter((r) => (!needsReview || r.review !== "none") && (!action || r.action === action))
+      .slice(0, limit),
+  };
 }
 
 export function mockReviews(): LogList {

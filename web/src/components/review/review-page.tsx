@@ -11,6 +11,10 @@ import { useApi } from "@/components/providers";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/states";
 import { ActionBadge, ReviewBadge } from "@/components/audit/badges";
 import { RecordLoader } from "@/components/audit/record-loader";
+import { CopyLinkButton, OpenRecordLink } from "@/components/audit/record-actions";
+import Link from "next/link";
+import { ExternalLink } from "lucide-react";
+import { recordPath } from "@/lib/record-link";
 import { useResource } from "@/hooks/use-resource";
 import { cn } from "@/lib/utils";
 import { errorMessage } from "@/lib/api";
@@ -142,7 +146,7 @@ export function ReviewPage() {
           ) : (
             <ul className="space-y-2">
               {items.map((it) => (
-                <li key={it.log_id}>
+                <li key={it.log_id} className="relative">
                   <button
                     type="button"
                     onClick={() => setSelected(it.log_id)}
@@ -155,11 +159,19 @@ export function ReviewPage() {
                     <span className="mb-1 flex flex-wrap items-center gap-1.5">
                       <ReviewBadge review={it.review} />
                       <ActionBadge action={it.action} />
-                      <span className="ml-auto font-mono text-xs text-muted-foreground">#{it.log_id}</span>
+                      <span className="ml-auto pr-7 font-mono text-xs text-muted-foreground">#{it.log_id}</span>
                     </span>
                     <span className="line-clamp-2 block">{it.question_masked}</span>
                     <span className="mt-1 block text-xs text-muted-foreground">{fmtDateTime(it.created_at)}</span>
                   </button>
+                  <Link
+                    href={recordPath(it.log_id)}
+                    className="absolute top-2 right-2 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    aria-label={`Open audit record ${it.log_id} on its own page`}
+                    title="Open record page"
+                  >
+                    <ExternalLink className="size-3.5" aria-hidden />
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -172,11 +184,17 @@ export function ReviewPage() {
           ) : (
             <RecordLoader id={selected} version={version}>
               {(record) => (
+                <>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <OpenRecordLink id={selected} />
+                  <CopyLinkButton id={selected} />
+                </div>
                 <ReviewForm
                   key={`form-${record.log_id}`}
                   logId={selected}
                   onDone={() => setVersion((v) => v + 1)}
                 />
+                </>
               )}
             </RecordLoader>
           )}
