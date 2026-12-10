@@ -13,7 +13,7 @@ import sys
 import time
 from pathlib import Path
 
-from sentinel.audit.log import AuditLogStore
+from sentinel.audit.log import AuditLogStore, ReviewStore
 from sentinel.config import get_settings
 from sentinel.db import connect
 from sentinel.kb import load_institution, load_regulations
@@ -37,6 +37,7 @@ async def main(institution_id: str) -> None:
         store = PgChunkStore(conn)
         await store.migrate()
         await AuditLogStore(conn).migrate()  # append-only decision log (Step 4C)
+        await ReviewStore(conn).migrate()  # append-only reviewer verdicts
         report = await sync_corpus(store, embedder, corpus, institution_id)
     finally:
         await conn.close()

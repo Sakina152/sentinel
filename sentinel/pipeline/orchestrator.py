@@ -15,7 +15,7 @@ import logging
 import time
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Protocol, Sequence
+from typing import Awaitable, Callable, Protocol, Sequence
 
 from sentinel.audit.log import to_record
 from sentinel.audit.workflow import AuditOutcome
@@ -72,19 +72,32 @@ class PipelineResult:
         return self.audit.decision.text if self.audit else None
 
 
+# Optional live progress (used by the API's streaming endpoint): (stage, "start" | "done", ms or None).
+Progress = Callable[[str, str, float | None], Awaitable[None]]
+
+
+async def _no_progress(stage: str, status: str, ms: float | None) -> None:
+    return None
+
+
 class _Timer:
-    def __init__(self) -> None:
+    def __init__(self, progress: Progress) -> None:
         self.timings: dict[str, float] = {}
+        self._progress = progress
 
     def stage(self, name: str):
         timer = self
 
         class _Stage:
-            def __enter__(self):
+            async def __aenter__(self):
+                await timer._progress(name, "start", None)
                 self.start = time.perf_counter()
 
-            def __exit__(self, *exc):
-                timer.timings[name] = round((time.perf_counter() - self.start) * 1000, 1)
+            async def __aexit__(self, *exc):
+                ms = round((time.perf_counter() - self.start) * 1000, 1)
+                timer.timings[name] = ms
+                if exc[0] is None:
+                    await timer._progress(name, "done", ms)
 
         return _Stage()
 
@@ -104,46 +117,51 @@ class Sentinel:
         self._auditor = auditor  # None = stop after generation (used by some tests and scripts)
         self._audit_log = audit_log  # None = don't persist (tests, scripts)
 
-    async def handle(self, question: str, as_of: date | None = None) -> PipelineResult:
+    async def handle(self, question: str, as_of: date | None = None,
+                     progress: Progress | None = None) -> PipelineResult:
         as_of = as_of or date.today()
-        timer = _Timer()
+        progress = progress or _no_progress
+        timer = _Timer(progress)
 
-        with timer.stage("mask"):
+        async with timer.stage("mask"):
             masked = mask_pii(question)
-        with timer.stage("route"):
+        async with timer.stage("route"):
             decision = await self._router.route(masked.text)
 
         result = PipelineResult(masked.text, masked.counts(), decision, as_of)
         if decision.action is not Action.ANSWER:
             result.timings_ms = timer.timings
-            await self._write_log(result)
+            await self._write_log(result, progress)
             return result  # canned reply: no retrieval, no LLM call
 
-        with timer.stage("retrieve"):
+        async with timer.stage("retrieve"):
             hits = await self._retriever.search(masked.text, self.institution_id, as_of, self._top_n)
             result.sources = number_sources([h.chunk for h in hits])
 
-        with timer.stage("generate"):
+        async with timer.stage("generate"):
             request = build_request(masked.text, decision, result.sources, self.bank_name, as_of)
             result.candidates = await generate_candidates(self._clients, request, result.sources,
                                                           self._timeout_s)
 
         if self._auditor is not None:
-            with timer.stage("audit"):
+            async with timer.stage("audit"):
                 result.audit = await self._auditor.run(masked.text, as_of, decision, result.sources,
                                                        result.candidates)
 
         result.timings_ms = timer.timings
-        await self._write_log(result)
+        await self._write_log(result, progress)
         return result
 
-    async def _write_log(self, result: PipelineResult) -> None:
+    async def _write_log(self, result: PipelineResult, progress: Progress = _no_progress) -> None:
         """Persist the decision. A logging failure must not hide a safe answer from the
         customer, so it is recorded on the result and logged loudly instead of raised."""
         if self._audit_log is None:
             return
+        await progress("log", "start", None)
+        started = time.perf_counter()
         try:
             result.log_id = await self._audit_log.append(to_record(result, self.institution_id))
+            await progress("log", "done", round((time.perf_counter() - started) * 1000, 1))
         except Exception as exc:  # noqa: BLE001 - any DB/serialisation error
             result.log_error = f"{type(exc).__name__}: {exc}"
             log.error("AUDIT LOG WRITE FAILED (answer still returned): %s", result.log_error)

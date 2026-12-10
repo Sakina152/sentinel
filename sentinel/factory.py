@@ -6,6 +6,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import AsyncIterator
 
+import psycopg
+
 from sentinel.audit.grounding import GroundingChecker
 from sentinel.audit.log import AuditLogStore
 from sentinel.audit.nli import OnnxNLIModel
@@ -45,7 +47,8 @@ def build_auditor(settings: Settings, data, bank_name: str) -> AuditWorkflow:
 
 @asynccontextmanager
 async def open_sentinel(settings: Settings, institution_id: str = "lumora_bank",
-                        audit: bool = True) -> AsyncIterator[Sentinel]:
+                        audit: bool = True, conn: psycopg.AsyncConnection | None = None) -> AsyncIterator[Sentinel]:
+    """A ready Sentinel. Pass `conn` to share a DB connection (the caller then closes it)."""
     data = load_institution(DATA / "institutions" / institution_id)
     institution = data.institution
     clients = [wrap_client(c, settings) for c in build_answering_clients(settings)]  # fails fast if a key is missing
@@ -56,7 +59,8 @@ async def open_sentinel(settings: Settings, institution_id: str = "lumora_bank",
     fallback = LLMIntentClassifier(wrap_client(GroqClient(settings.groq_api_key, settings.router_fallback_model),
                                                settings))
 
-    conn = await connect(settings.supabase_db_url)
+    own_conn = conn is None
+    conn = conn or await connect(settings.supabase_db_url)
     try:
         yield Sentinel(
             institution_id=institution.id,
@@ -69,4 +73,5 @@ async def open_sentinel(settings: Settings, institution_id: str = "lumora_bank",
             audit_log=AuditLogStore(conn) if audit else None,
         )
     finally:
-        await conn.close()
+        if own_conn:
+            await conn.close()

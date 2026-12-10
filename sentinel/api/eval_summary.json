@@ -1,0 +1,136 @@
+{
+  "source": "Planted-error check, held-out TEST split (108 planted errors, 38 correct answers), seed 20261209",
+  "systems": [
+    {
+      "name": "Before fixes (numbers + compliance)",
+      "catch_rate": {
+        "k": 79,
+        "n": 108,
+        "value": 0.731,
+        "lo": 0.64,
+        "hi": 0.81
+      },
+      "false_positive_rate": {
+        "k": 6,
+        "n": 38,
+        "value": 0.158,
+        "lo": 0.07,
+        "hi": 0.3
+      }
+    },
+    {
+      "name": "After fixes (numbers + compliance)",
+      "catch_rate": {
+        "k": 95,
+        "n": 108,
+        "value": 0.88,
+        "lo": 0.8,
+        "hi": 0.93
+      },
+      "false_positive_rate": {
+        "k": 1,
+        "n": 38,
+        "value": 0.026,
+        "lo": 0.0,
+        "hi": 0.13
+      }
+    },
+    {
+      "name": "Sentinel (numbers + compliance + NLI)",
+      "catch_rate": {
+        "k": 98,
+        "n": 108,
+        "value": 0.907,
+        "lo": 0.84,
+        "hi": 0.95
+      },
+      "false_positive_rate": {
+        "k": 1,
+        "n": 38,
+        "value": 0.026,
+        "lo": 0.0,
+        "hi": 0.13
+      }
+    }
+  ],
+  "by_kind": [
+    {
+      "kind": "wrong_amount",
+      "before": [
+        15,
+        15
+      ],
+      "after": [
+        15,
+        15
+      ]
+    },
+    {
+      "kind": "removed_disclaimer",
+      "before": [
+        33,
+        33
+      ],
+      "after": [
+        33,
+        33
+      ]
+    },
+    {
+      "kind": "wrong_rate",
+      "before": [
+        16,
+        22
+      ],
+      "after": [
+        20,
+        22
+      ]
+    },
+    {
+      "kind": "wrong_tenure",
+      "before": [
+        8,
+        11
+      ],
+      "after": [
+        11,
+        11
+      ]
+    },
+    {
+      "kind": "added_guarantee",
+      "before": [
+        5,
+        7
+      ],
+      "after": [
+        6,
+        7
+      ]
+    },
+    {
+      "kind": "wrong_policy",
+      "before": [
+        2,
+        6
+      ],
+      "after": [
+        5,
+        6
+      ]
+    },
+    {
+      "kind": "swapped_product",
+      "before": [
+        0,
+        14
+      ],
+      "after": [
+        8,
+        14
+      ]
+    }
+  ],
+  "end_to_end": null
+}

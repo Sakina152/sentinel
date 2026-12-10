@@ -44,6 +44,11 @@ class Settings(BaseSettings):
     supabase_db_url: str = ""
     hf_token: str = ""
 
+    # HTTP API. The public demo shares one free Groq quota, so questions are rate-limited.
+    allowed_origins: str = "http://localhost:3000"  # comma-separated (add the Vercel URL when deployed)
+    ask_per_minute: int = Field(default=6, ge=1)     # per client IP
+    ask_daily_limit: int = Field(default=400, ge=1)  # all clients together, resets at midnight UTC
+
 
 @lru_cache
 def get_settings() -> Settings:

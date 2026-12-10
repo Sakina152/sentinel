@@ -18,6 +18,7 @@ Two safety properties:
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import asdict, is_dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -100,16 +101,42 @@ def to_record(result, institution_id: str) -> dict:
     return record
 
 
+def _append_only_guard(table: str) -> list[sql.Composable]:
+    """Triggers that make `table` append-only: UPDATE/DELETE (per row) and TRUNCATE raise."""
+    t, fn = sql.Identifier(table), sql.Identifier(f"{table}_reject_change")
+    guard, no_trunc = sql.Identifier(f"{table}_append_only"), sql.Identifier(f"{table}_no_truncate")
+    return [
+        sql.SQL("""
+            create or replace function {fn}() returns trigger language plpgsql as $$
+            begin
+                raise exception 'audit log is append-only: % is not allowed', tg_op;
+            end $$""").format(fn=fn),
+        sql.SQL("drop trigger if exists {g} on {t}").format(g=guard, t=t),
+        sql.SQL("create trigger {g} before update or delete on {t} "
+                "for each row execute function {fn}()").format(g=guard, t=t, fn=fn),
+        sql.SQL("drop trigger if exists {g} on {t}").format(g=no_trunc, t=t),
+        sql.SQL("create trigger {g} before truncate on {t} "
+                "for each statement execute function {fn}()").format(g=no_trunc, t=t, fn=fn),
+    ]
+
+
+async def _drop(conn: psycopg.AsyncConnection, table: str) -> None:
+    await conn.execute(sql.SQL("drop table if exists {t} cascade").format(t=sql.Identifier(table)))
+    await conn.execute(sql.SQL("drop function if exists {fn}() cascade").format(
+        fn=sql.Identifier(f"{table}_reject_change")))
+
+
 class AuditLogStore:
-    def __init__(self, conn: psycopg.AsyncConnection, table: str = "audit_log") -> None:
+    def __init__(self, conn: psycopg.AsyncConnection, table: str = "audit_log",
+                 reviews_table: str | None = None) -> None:
         self._conn = conn
         self._table = table
         self._t = sql.Identifier(table)
+        self._r = sql.Identifier(reviews_table or f"{table}_reviews")
 
     async def migrate(self) -> None:
         """Create the table and its append-only guard (safe to re-run)."""
-        t, guard = self._t, sql.Identifier(f"{self._table}_append_only")
-        fn = sql.Identifier(f"{self._table}_reject_change")
+        t = self._t
         statements = [
             sql.SQL("""
                 create table if not exists {t} (
@@ -128,18 +155,7 @@ class AuditLogStore:
                 i=sql.Identifier(f"{self._table}_created_idx"), t=t),
             sql.SQL("create index if not exists {i} on {t} (review) where review <> 'none'").format(
                 i=sql.Identifier(f"{self._table}_review_idx"), t=t),
-            sql.SQL("""
-                create or replace function {fn}() returns trigger language plpgsql as $$
-                begin
-                    raise exception 'audit log is append-only: % is not allowed', tg_op;
-                end $$""").format(fn=fn),
-            sql.SQL("drop trigger if exists {g} on {t}").format(g=guard, t=t),
-            sql.SQL("create trigger {g} before update or delete on {t} "
-                    "for each row execute function {fn}()").format(g=guard, t=t, fn=fn),
-            sql.SQL("drop trigger if exists {g} on {t}").format(g=sql.Identifier(f"{self._table}_no_truncate"), t=t),
-            sql.SQL("create trigger {g} before truncate on {t} "
-                    "for each statement execute function {fn}()").format(
-                g=sql.Identifier(f"{self._table}_no_truncate"), t=t, fn=fn),
+            *_append_only_guard(self._table),
         ]
         for statement in statements:
             await self._conn.execute(statement)
@@ -161,8 +177,100 @@ class AuditLogStore:
                 t=self._t, w=where), (limit,))
         return [{"id": r[0], "created_at": r[1], **r[2]} for r in await cur.fetchall()]
 
+    async def get(self, log_id: int) -> dict | None:
+        cur = await self._conn.execute(
+            sql.SQL("select id, created_at, record from {t} where id = %s").format(t=self._t), (log_id,))
+        r = await cur.fetchone()
+        return {"id": r[0], "created_at": r[1], **r[2]} if r else None
+
+    async def summaries(self, limit: int = 20, needs_review: bool = False,
+                        unreviewed_only: bool = False) -> list[dict]:
+        """Light rows for lists: no JSON detail. `reviewed` = a review action exists (reviews table)."""
+        conds = []
+        if needs_review:
+            conds.append(sql.SQL("l.review <> 'none'"))
+        if unreviewed_only:
+            conds.append(sql.SQL("not exists (select 1 from {r} v where v.log_id = l.id)").format(r=self._r))
+        where = sql.SQL("where ") + sql.SQL(" and ").join(conds) if conds else sql.SQL("")
+        order = sql.SQL("order by (l.review = 'high') desc, l.id desc") if unreviewed_only else sql.SQL(
+            "order by l.id desc")
+        cur = await self._conn.execute(sql.SQL("""
+            select l.id, l.created_at, l.question_masked, l.action, l.review, l.chosen_model,
+                   exists (select 1 from {r} v where v.log_id = l.id)
+            from {t} l {w} {o} limit %s""").format(t=self._t, r=self._r, w=where, o=order), (limit,))
+        keys = ("log_id", "created_at", "question_masked", "action", "review", "chosen_model", "reviewed")
+        return [dict(zip(keys, row)) for row in await cur.fetchall()]
+
+    async def stats(self, latency_sample: int = 500) -> dict:
+        """Live counts for the metrics page."""
+        cur = await self._conn.execute(
+            sql.SQL("select action, count(*) from {t} group by action").format(t=self._t))
+        by_action = {a: n for a, n in await cur.fetchall()}
+        cur = await self._conn.execute(sql.SQL("""
+            select count(*) from {t} l where l.review <> 'none'
+              and not exists (select 1 from {r} v where v.log_id = l.id)""").format(t=self._t, r=self._r))
+        pending = (await cur.fetchone())[0]
+        cur = await self._conn.execute(sql.SQL("""
+            select record->'timings_ms' from {t} where record->>'action' not like 'route:%%'
+            order by id desc limit %s""").format(t=self._t), (latency_sample,))
+        totals = sorted(sum(float(v) for v in (row[0] or {}).values()) for row in await cur.fetchall())
+        return {"total": sum(by_action.values()), "by_action": by_action, "pending_review": pending,
+                "latency_ms": {"p50": _percentile(totals, 0.50), "p95": _percentile(totals, 0.95)}}
+
     async def drop(self) -> None:
         """Tests only (DROP isn't blocked by the row/statement triggers)."""
-        await self._conn.execute(sql.SQL("drop table if exists {t}").format(t=self._t))
-        await self._conn.execute(sql.SQL("drop function if exists {fn}() cascade").format(
-            fn=sql.Identifier(f"{self._table}_reject_change")))
+        await _drop(self._conn, self._table)
+
+
+def _percentile(sorted_values: list[float], q: float) -> float | None:
+    """Nearest-rank percentile (no interpolation): an actual observed latency."""
+    if not sorted_values:
+        return None
+    k = max(0, min(len(sorted_values) - 1, math.ceil(q * len(sorted_values)) - 1))
+    return round(sorted_values[k], 1)
+
+
+class ReviewStore:
+    """A reviewer's verdict on a logged decision. Also append-only: a verdict is never edited; a
+    reviewer who changes their mind adds a new row. The audit-log row itself never changes."""
+
+    def __init__(self, conn: psycopg.AsyncConnection, table: str = "audit_log_reviews",
+                 log_table: str = "audit_log") -> None:
+        self._conn = conn
+        self._table = table
+        self._t = sql.Identifier(table)
+        self._log = sql.Identifier(log_table)
+
+    async def migrate(self) -> None:
+        await self._conn.execute(sql.SQL("""
+            create table if not exists {t} (
+                id          bigserial primary key,
+                created_at  timestamptz not null default now(),
+                log_id      bigint not null references {log}(id),
+                verdict     text not null check (verdict in ('approve', 'reject')),
+                note        text,
+                reviewer    text not null
+            )""").format(t=self._t, log=self._log))
+        await self._conn.execute(sql.SQL("create index if not exists {i} on {t} (log_id)").format(
+            i=sql.Identifier(f"{self._table}_log_idx"), t=self._t))
+        for statement in _append_only_guard(self._table):
+            await self._conn.execute(statement)
+
+    async def add(self, log_id: int, verdict: str, reviewer: str, note: str | None = None) -> dict:
+        cur = await self._conn.execute(sql.SQL("""
+            insert into {t} (log_id, verdict, note, reviewer) values (%s, %s, %s, %s)
+            returning id, created_at""").format(t=self._t),
+            (log_id, verdict, _mask(note), _mask(reviewer)))
+        rid, created = await cur.fetchone()
+        return {"review_id": rid, "log_id": log_id, "verdict": verdict, "note": _mask(note),
+                "reviewer": _mask(reviewer), "created_at": created}
+
+    async def for_log(self, log_id: int) -> list[dict]:
+        cur = await self._conn.execute(sql.SQL(
+            "select id, created_at, verdict, note, reviewer from {t} where log_id = %s order by id").format(
+            t=self._t), (log_id,))
+        keys = ("review_id", "created_at", "verdict", "note", "reviewer")
+        return [dict(zip(keys, r)) for r in await cur.fetchall()]
+
+    async def drop(self) -> None:
+        await _drop(self._conn, self._table)

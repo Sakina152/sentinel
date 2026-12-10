@@ -66,7 +66,7 @@ Stages a request doesn't reach (e.g. a refused question skips retrieve/generate/
 ## `GET /api/log?limit=20&needs_review=false` → `sample_log_list.json`
 Newest first. `reviewed` is true once a review action exists for that row.
 
-## `GET /api/log/{log_id}` → AuditRecord (`sample_record.json`) plus `created_at`
+## `GET /api/log/{log_id}` → AuditRecord (`sample_record.json`) plus `created_at` and `reviews[]` (`{review_id, created_at, verdict, note, reviewer}`, oldest first)
 
 ## `GET /api/reviews` → same shape as `/api/log`, only rows with `review != "none"` and `reviewed == false`
 

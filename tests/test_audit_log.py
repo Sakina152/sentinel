@@ -8,7 +8,7 @@ from datetime import date
 import psycopg
 import pytest
 
-from sentinel.audit.log import AuditLogStore, to_record
+from sentinel.audit.log import AuditLogStore, ReviewStore, _percentile, to_record
 from sentinel.config import Settings
 from sentinel.db import connect
 from sentinel.pipeline.orchestrator import PipelineResult, Sentinel
@@ -106,9 +106,13 @@ async def store():
     s = AuditLogStore(conn, table=f"audit_log_test_{uuid.uuid4().hex[:8]}")
     await s.migrate()
     await s.migrate()  # re-running the migration must be safe
+    reviews = ReviewStore(conn, table=f"{s._table}_reviews", log_table=s._table)
+    await reviews.migrate()
+    s.review_store = reviews
     try:
         yield s, conn
     finally:
+        await reviews.drop()
         await s.drop()
         await conn.close()
 
@@ -124,7 +128,7 @@ async def test_append_and_read_back(store, lumora, sources):  # noqa: F811
 
 
 @pg
-@pytest.mark.parametrize("statement", ["update {t} set action = 'allow'", "delete from {t}", "truncate {t}"])
+@pytest.mark.parametrize("statement", ["update {t} set action = 'allow'", "delete from {t}", "truncate {t} cascade"])
 async def test_history_cannot_be_rewritten(store, statement):
     s, conn = store
     route = decide(Intent.ACCOUNT_SPECIFIC, "x", Method.KNN, 1.0, "test")
@@ -132,3 +136,34 @@ async def test_history_cannot_be_rewritten(store, statement):
     with pytest.raises(psycopg.errors.RaiseException, match="append-only"):
         await conn.execute(statement.format(t=s._table))
     assert len(await s.recent(5)) == 1
+
+
+@pg
+async def test_reviews_are_append_only_and_drive_the_queue(store, lumora, sources):  # noqa: F811
+    s, conn = store
+    flagged = await audited_result(lumora, sources, [cand("a", WRONG), cand("b", GOOD)])  # models disagree -> review
+    route = decide(Intent.ACCOUNT_SPECIFIC, "x", Method.KNN, 1.0, "test")
+    first = await s.append(to_record(flagged, "lumora_bank"))
+    await s.append(to_record(PipelineResult("x", {}, route, date(2026, 12, 9)), "bank"))
+    assert flagged.audit.decision.review.value != "none"
+    queue = await s.summaries(needs_review=True, unreviewed_only=True)
+    assert [q["log_id"] for q in queue] == [first] and queue[0]["reviewed"] is False
+
+    v = await s.review_store.add(first, "approve", "reviewer 1", f"customer phone {PHONE} checked")
+    assert PHONE not in v["note"]  # reviewer notes are masked too
+    assert await s.summaries(needs_review=True, unreviewed_only=True) == []
+    assert [r["verdict"] for r in await s.review_store.for_log(first)] == ["approve"]
+    with pytest.raises(psycopg.errors.RaiseException, match="append-only"):
+        await conn.execute(f"update {s.review_store._table} set verdict = 'reject'")
+    with pytest.raises(psycopg.errors.CheckViolation):
+        await s.review_store.add(first, "maybe", "reviewer 1")
+
+    stats = await s.stats()
+    assert stats["total"] == 2 and stats["pending_review"] == 0 and stats["latency_ms"]["p50"] is not None
+    assert (await s.get(first))["id"] == first and await s.get(999_999) is None
+
+
+def test_percentile_is_an_observed_value():
+    assert _percentile([], 0.5) is None
+    assert _percentile([10.0, 20.0, 30.0, 40.0], 0.5) == 20.0
+    assert _percentile([10.0, 20.0, 30.0, 40.0], 0.95) == 40.0
