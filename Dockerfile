@@ -1,7 +1,7 @@
 # Sentinel backend (FastAPI + local NLI + local embedder), for Render's free Docker web service.
 #
 # Three stages:
-#   deps     the runtime virtualenv: the package + server deps (no PyTorch, no onnx)
+#   deps     the runtime virtualenv: the package and its deps, incl. FastAPI (no PyTorch, no onnx)
 #   models   deps + the dev extra (onnx, for quantizing): builds the int8 NLI model and
 #            downloads bge-small. Only the finished files leave this stage.
 #   runtime  slim image: venv + source + data + models, non-root user, port from $PORT.
@@ -22,7 +22,7 @@ WORKDIR /app
 # (sentinel/factory.py, sentinel/audit/nli.py), so it must run from /app, not site-packages.
 COPY pyproject.toml ./
 COPY sentinel ./sentinel
-RUN pip install -e ".[server]"
+RUN pip install -e .
 
 # ---------------------------------------------------------------- models
 FROM deps AS models
@@ -42,6 +42,8 @@ ENV PATH=/opt/venv/bin:$PATH \
     HF_HUB_DISABLE_SYMLINKS_WARNING=1 \
     HF_HUB_OFFLINE=1 \
     LLM_CACHE_MODE=off \
+    ONNX_THREADS=1 \
+    ONNX_LOW_MEMORY=true \
     PORT=7860
 # uid 1000: what Hugging Face Spaces expects, harmless elsewhere.
 RUN useradd -m -u 1000 app
