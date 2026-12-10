@@ -3,6 +3,8 @@
     .venv/Scripts/python -B scripts/run_eval.py                 # TEST split (the reported numbers)
     .venv/Scripts/python -B scripts/run_eval.py --limit 5       # quick smoke run
     .venv/Scripts/python -B scripts/run_eval.py --report-only   # rebuild the tables from saved results
+    .venv/Scripts/python -B scripts/run_eval.py --replay-to after_fixes   # re-run today's code on the recorded
+                                                # answers, offline (results/eval/after_fixes/); NOT held-out
 
 Systems, all on the same questions:
   sentinel                 the full pipeline: mask -> route -> retrieve -> 2 models -> audit -> decision
@@ -81,6 +83,11 @@ def _call(model: str, usage) -> ModelCall | None:
     return ModelCall(_bare(model), usage.input_tokens, usage.output_tokens)
 
 
+def _replay_misses(errors: list[str]) -> int:
+    """Calls with no recorded answer in replay mode (the code now asks something new, e.g. a different repair)."""
+    return sum(1 for e in errors if e and "mode=replay" in e)
+
+
 def _check_rate_limits(errors: list[str]) -> None:
     hits = [e for e in errors if e and _RATE_LIMITED.search(e)]
     if hits:
@@ -102,6 +109,7 @@ async def _one(sentinel, item) -> dict:
     if r.audit and r.audit.repair:
         errors.append(r.audit.repair.error)
     _check_rate_limits(errors)
+    misses = _replay_misses(errors)
 
     calls = [c for c in (_call(c.model, c.usage) for c in r.candidates) if c]
     if r.audit and r.audit.repair and r.audit.repair.usage:
@@ -124,6 +132,7 @@ async def _one(sentinel, item) -> dict:
         candidates = await generate_candidates(sentinel.answering_clients, request, sources,
                                                sentinel.model_timeout_s)
         _check_rate_limits([c.error for c in candidates])
+        misses += _replay_misses([c.error for c in candidates])
     for c in candidates:
         lat = (c.recorded_latency_ms if c.cached and c.recorded_latency_ms else c.latency_ms) / 1000
         call = _call(c.model, c.usage)
@@ -138,6 +147,7 @@ async def _one(sentinel, item) -> dict:
                      "reasons": d.reasons, "fixes": d.fixes_applied} if d else None,
         "candidates": [{"model": c.model, "status": c.status.value, "cached": c.cached} for c in candidates],
         "results": [_result_json(x) for x in results],
+        **({"replay_misses": misses} if misses else {}),
     }
 
 
@@ -203,7 +213,12 @@ def _summary_json(items_by_id: dict, runs: dict[str, dict], split: str) -> dict 
 
 
 async def main(args) -> None:
-    settings = Settings(llm_cache_mode="record")
+    global OUT, RUNS
+    recorded = set(load_runs())  # the questions the real run finished
+    if args.replay_to:  # offline re-run with today's code; never calls a model
+        OUT = OUT / args.replay_to
+        RUNS = OUT / "runs.jsonl"
+    settings = Settings(llm_cache_mode="replay" if args.replay_to else "record")
     kb = load_institution(DATA / "institutions" / "lumora_bank")
     eval_set = load_eval_set(DATA, kb, [*kb.policies, *load_regulations(DATA / "regulations")])
     items_by_id = {i.id: i for i in eval_set.items}
@@ -211,7 +226,8 @@ async def main(args) -> None:
     runs = load_runs()
 
     if not args.report_only:
-        todo = [i for i in eval_set.split(args.split) if i.id not in runs]
+        todo = [i for i in eval_set.split(args.split) if i.id not in runs
+                and (not args.replay_to or i.id in recorded)]  # replay only what was recorded
         if args.limit:
             todo = todo[:args.limit]
         print(f"{len(runs)} questions already done; {len(todo)} to run ({args.split} split)", flush=True)
@@ -242,6 +258,12 @@ async def main(args) -> None:
 
 def _write_reports(items_by_id: dict, runs: dict, split: str) -> None:
     md = report(items_by_id, runs, split)
+    missed = sum(1 for r in runs.values() if r["split"] == split and r.get("replay_misses"))
+    if missed:
+        md += f"\n\nReplay: {missed} questions had a call with no recorded answer (treated as a failed call)."
+    if OUT.name != "eval":
+        md += ("\n\nOffline replay of recorded answers with today's checkers: latency is replay time, not real; "
+               "NOT held-out (after fixes for failure patterns seen on the test run).")
     (OUT / f"report_{split}.md").write_text(md + "\n", encoding="utf-8")
     summary = _summary_json(items_by_id, runs, split)
     if summary:
@@ -256,5 +278,7 @@ if __name__ == "__main__":
     p.add_argument("--pause", type=float, default=2.0, help="seconds between questions (free-tier pacing)")
     p.add_argument("--max-retries", type=int, default=6)
     p.add_argument("--report-only", action="store_true")
+    p.add_argument("--replay-to", metavar="NAME", default="",
+                   help="offline re-run from the cache into results/eval/NAME (labelled: after fixes, not held-out)")
     logging.basicConfig(level=logging.ERROR)
     run(main(p.parse_args()))

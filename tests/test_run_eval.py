@@ -30,3 +30,10 @@ def test_rate_limits_stop_the_question(error, daily):
 
 def test_other_errors_are_scored_normally():
     run_eval._check_rate_limits([None, "TimeoutError: no answer within 30s", "invalid JSON"])
+
+
+def test_replay_misses_are_counted_not_hidden():
+    from sentinel.llm.cache import CacheMiss
+    miss = f"CacheMiss: {CacheMiss('repair:groq:openai/gpt-oss-20b: no recorded answer for this request (mode=replay)')}"
+    assert run_eval._replay_misses([None, miss, "TimeoutError: no answer within 30s", miss]) == 2
+    assert run_eval._replay_misses([None, "invalid JSON"]) == 0
