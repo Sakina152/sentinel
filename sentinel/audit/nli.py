@@ -71,7 +71,7 @@ class OnnxNLIModel:
     max_tokens = 512
 
     def __init__(self, model_dir: Path = DEFAULT_MODEL_DIR, model_file: str = "model_int8.onnx",
-                 batch_size: int = 16, threads: int | None = None) -> None:
+                 batch_size: int = 16, threads: int | None = None, low_memory: bool = False) -> None:
         import onnxruntime as ort
         from tokenizers import Tokenizer
 
@@ -81,6 +81,8 @@ class OnnxNLIModel:
         opts = ort.SessionOptions()
         if threads:
             opts.intra_op_num_threads = threads
+        if low_memory:  # no pre-allocated memory arena: less RAM on small hosts, slightly slower
+            opts.enable_cpu_mem_arena = False
         self._session = ort.InferenceSession(str(path), opts, providers=["CPUExecutionProvider"])
         self._input_names = {i.name for i in self._session.get_inputs()}
         self._label_at = read_label_order(model_dir / "config.json")

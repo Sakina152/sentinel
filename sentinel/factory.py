@@ -41,7 +41,8 @@ def wrap_client(client: LLMClient, settings: Settings) -> LLMClient:
 def build_auditor(settings: Settings, data, bank_name: str) -> AuditWorkflow:
     """The audit agent: exact number checks, compliance rules, local NLI, qwen as the repair model."""
     judge = wrap_client(GroqClient(settings.groq_api_key, settings.judge_model), settings)
-    return AuditWorkflow(numeric=NumericChecker(data), grounding=GroundingChecker(OnnxNLIModel()),
+    return AuditWorkflow(numeric=NumericChecker(data), grounding=GroundingChecker(OnnxNLIModel(
+        threads=settings.onnx_threads or None, low_memory=settings.onnx_low_memory)),
                          judge=judge, bank_name=bank_name, judge_timeout_s=settings.model_timeout_s)
 
 
@@ -56,7 +57,7 @@ async def open_sentinel(settings: Settings, institution_id: str = "lumora_bank",
     clients = [wrap_client(c, settings) for c in build_answering_clients(settings)]  # fails fast if a key is missing
 
     # One embedding model in memory, shared by search and the router.
-    embedder = FastEmbedEmbedder()
+    embedder = FastEmbedEmbedder(threads=settings.onnx_threads or None, low_memory=settings.onnx_low_memory)
     knn = KnnIntentClassifier(embedder, load_examples(DATA / "routing" / "examples.yaml"))
     fallback = LLMIntentClassifier(wrap_client(GroqClient(settings.groq_api_key, settings.router_fallback_model),
                                                settings))

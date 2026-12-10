@@ -22,10 +22,12 @@ class FastEmbedEmbedder:
     correctly. Mixing them up quietly lowers retrieval quality.
     """
 
-    def __init__(self, model_name: str = "BAAI/bge-small-en-v1.5", dim: int = 384) -> None:
+    def __init__(self, model_name: str = "BAAI/bge-small-en-v1.5", dim: int = 384,
+                 threads: int | None = None, low_memory: bool = False) -> None:
         from fastembed import TextEmbedding
 
-        self._model = TextEmbedding(model_name=model_name)
+        extra = {"enable_cpu_mem_arena": False} if low_memory else {}
+        self._model = TextEmbedding(model_name=model_name, threads=threads or None, **extra)
         self.model_name = model_name
         self.dim = dim
 

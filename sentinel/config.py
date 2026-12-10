@@ -44,6 +44,11 @@ class Settings(BaseSettings):
     supabase_db_url: str = ""
     hf_token: str = ""
 
+    # Memory for small free hosts (Render free: 512 MB). 0 = onnxruntime's default thread count.
+    # ONNX_LOW_MEMORY turns off onnxruntime's memory arena (Session B measured ~60 MB less, a bit slower).
+    onnx_threads: int = Field(default=0, ge=0)
+    onnx_low_memory: bool = False
+
     # HTTP API. The public demo shares one free Groq quota, so questions are rate-limited.
     allowed_origins: str = "http://localhost:3000"  # comma-separated (add the Vercel URL when deployed)
     ask_per_minute: int = Field(default=6, ge=1)     # per client IP
