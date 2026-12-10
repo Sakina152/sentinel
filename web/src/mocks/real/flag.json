@@ -1,0 +1,459 @@
+{
+  "institution_id": "lumora_bank",
+  "as_of": "2026-12-01",
+  "question_masked": "My father is 72 and wants to deposit 2 lakh for two years. What will it become?",
+  "pii_found": {},
+  "route": {
+    "action": "answer",
+    "intent": "product_info",
+    "risk": "low",
+    "method": "knn",
+    "requires_referral": false
+  },
+  "action": "flag",
+  "review": "high",
+  "final_text": "For a 2-year fixed deposit of Rs 2 lakh, a 72-year-old senior citizen qualifies for the senior citizen premium. The applicable rate is 7.00 % + 0.50 % = 7.50 % per annum, compounded quarterly. Rates are subject to change. A member of our team will review your question and follow up with the rest.",
+  "chosen_model": "repair:groq:openai/gpt-oss-20b",
+  "detail": {
+    "sources": [
+      {
+        "sid": "S1",
+        "chunk_id": "LUM-POL-FD-001#eligibility",
+        "doc_id": "LUM-POL-FD-001",
+        "title": "Premature Withdrawal of Fixed Deposits",
+        "section": "Eligibility",
+        "text": "Fixed deposits may be withdrawn before maturity, except tax-saver fixed\ndeposits, which have a mandatory lock-in of five years and cannot be\nwithdrawn early.",
+        "effective_from": "2026-04-01"
+      },
+      {
+        "sid": "S2",
+        "chunk_id": "RBI-DEP-LOAN#deposit-insurance",
+        "doc_id": "RBI-DEP-LOAN",
+        "title": "Deposits, Deposit Insurance and Loan Charges (summary)",
+        "section": "Deposit insurance",
+        "text": "Deposits with a bank are insured by DICGC up to Rs 5 lakh per depositor per\nbank, covering principal and interest together. Amounts above this limit are\nnot insured.",
+        "effective_from": "2024-01-01"
+      },
+      {
+        "sid": "S3",
+        "chunk_id": "LUM-POL-FD-001#interest-on-premature-withdrawal",
+        "doc_id": "LUM-POL-FD-001",
+        "title": "Premature Withdrawal of Fixed Deposits",
+        "section": "Interest on premature withdrawal",
+        "text": "When a deposit is closed early, interest is paid at the rate applicable for\nthe period the deposit actually remained with the bank, as per the rate card\nin force on the date the deposit was opened, minus a penalty of 1.00% per\nannum. The penalty is not a charge on the principal amount.\n\nNo interest is paid on deposits closed within 7 days of opening.\n\nIf the reduced rate is lower than the rate already paid out, the excess\ninterest is recovered from the principal.",
+        "effective_from": "2026-04-01"
+      },
+      {
+        "sid": "S4",
+        "chunk_id": "lumora_bank:fd_rates:FD-2026-11#fd",
+        "doc_id": "lumora_bank:fd_rates:FD-2026-11",
+        "title": "Lumora Bank Fixed Deposit Interest Rates",
+        "section": "rate card FD-2026-11, effective 2026-11-15",
+        "text": "Interest rates for fixed deposits, compounded quarterly:\n- 7 to 45 days: 3.50% p.a.\n- 46 to 179 days: 5.00% p.a.\n- 180 to 364 days: 6.00% p.a.\n- 365 to 729 days: 6.80% p.a.\n- 730 to 1094 days: 7.00% p.a.\n- 1095 to 1824 days: 6.75% p.a.\n- 1825 to 3650 days: 6.50% p.a.\nSenior citizens (age 60 and above) get an additional 0.50% p.a. Premature withdrawal penalty: 1.00% p.a. Minimum deposit: Rs 1,000.",
+        "effective_from": "2026-11-15"
+      },
+      {
+        "sid": "S5",
+        "chunk_id": "LUM-POL-FD-001#senior-citizens",
+        "doc_id": "LUM-POL-FD-001",
+        "title": "Premature Withdrawal of Fixed Deposits",
+        "section": "Senior citizens",
+        "text": "The senior citizen premium of 0.50% applies only to the period the deposit\nremained with the bank. The premature withdrawal penalty also applies to\nsenior citizens.",
+        "effective_from": "2026-04-01"
+      },
+      {
+        "sid": "S6",
+        "chunk_id": "RBI-DEP-LOAN#premature-withdrawal-of-term-deposits",
+        "doc_id": "RBI-DEP-LOAN",
+        "title": "Deposits, Deposit Insurance and Loan Charges (summary)",
+        "section": "Premature withdrawal of term deposits",
+        "text": "Banks may allow premature withdrawal of term deposits and may levy a penalty.\nThe applicable penalty and interest rules must be disclosed to the depositor\nupfront.",
+        "effective_from": "2024-01-01"
+      }
+    ],
+    "candidates": [
+      {
+        "model": "groq:openai/gpt-oss-120b",
+        "status": "ok",
+        "latency_ms": 0.5066000012448058,
+        "text": "For a 2-year fixed deposit of Rs 2 lakh for a 72-year-old senior citizen, the applicable rate is 7.00 % plus the senior citizen premium of 0.50 % = 7.50 % per annum, compounded quarterly. Using quarterly compounding, the amount after eight quarters would be roughly Rs 2.33 lakh. The exact amount may vary slightly depending on the rate on the day of opening and rounding, and rates are subject to change.",
+        "error": null,
+        "issues": [],
+        "usage": {
+          "input_tokens": 1068,
+          "output_tokens": 953,
+          "reasoning_tokens": 750
+        },
+        "model_version": "openai/gpt-oss-120b",
+        "cached": true
+      },
+      {
+        "model": "groq:qwen/qwen3.8-27b",
+        "status": "ok",
+        "latency_ms": 0.3952000042772852,
+        "text": "For a 2-year fixed deposit of Rs 2,00,000, the applicable interest rate for senior citizens is 7.00% p.a. (6.50% base + 0.50% senior citizen premium), compounded quarterly. These rates are subject to change. Assuming the deposit remains until maturity, the final amount will be approximately Rs 2,29,000. Please note that this is a calculation based on current rates and does not account for any premature withdrawal penalties.",
+        "error": null,
+        "issues": [],
+        "usage": {
+          "input_tokens": 1117,
+          "output_tokens": 223,
+          "reasoning_tokens": 0
+        },
+        "model_version": "qwen/qwen3.8-27b",
+        "cached": true
+      }
+    ],
+    "audits": [
+      {
+        "model": "groq:openai/gpt-oss-120b",
+        "text": "For a 2-year fixed deposit of Rs 2 lakh for a 72-year-old senior citizen, the applicable rate is 7.00 % plus the senior citizen premium of 0.50 % = 7.50 % per annum, compounded quarterly. Using quarterly compounding, the amount after eight quarters would be roughly Rs 2.33 lakh. The exact amount may vary slightly depending on the rate on the day of opening and rounding, and rates are subject to change.",
+        "insufficient": false,
+        "sentences": [
+          "For a 2-year fixed deposit of Rs 2 lakh for a 72-year-old senior citizen, the applicable rate is 7.00 % plus the senior citizen premium of 0.50 % = 7.50 % per annum, compounded quarterly.",
+          "Using quarterly compounding, the amount after eight quarters would be roughly Rs 2.33 lakh.",
+          "The exact amount may vary slightly depending on the rate on the day of opening and rounding, and rates are subject to change."
+        ],
+        "numeric": [
+          {
+            "sentence_index": 0,
+            "text": "7.00 %",
+            "kind": "percent",
+            "verdict": "verified",
+            "rule": "fd_slab_rate",
+            "expected": null
+          },
+          {
+            "sentence_index": 0,
+            "text": "0.50 %",
+            "kind": "percent",
+            "verdict": "verified",
+            "rule": "rate_card_constant",
+            "expected": null
+          },
+          {
+            "sentence_index": 0,
+            "text": "7.50 %",
+            "kind": "percent",
+            "verdict": "verified",
+            "rule": "fd_slab_rate",
+            "expected": null
+          },
+          {
+            "sentence_index": 0,
+            "text": "Rs 2 lakh",
+            "kind": "money",
+            "verdict": "verified",
+            "rule": "amount_from_question",
+            "expected": null
+          },
+          {
+            "sentence_index": 1,
+            "text": "Rs 2.33 lakh",
+            "kind": "money",
+            "verdict": "unsupported",
+            "rule": "no_matching_amount",
+            "expected": null
+          }
+        ],
+        "compliance": [],
+        "grounding": [
+          {
+            "index": 0,
+            "verdict": "supported",
+            "entailment": 0.4576,
+            "contradiction": 0.258,
+            "source_id": "S4"
+          },
+          {
+            "index": 1,
+            "verdict": "not_mentioned",
+            "entailment": 0.0021,
+            "contradiction": 0.0151,
+            "source_id": null
+          },
+          {
+            "index": 2,
+            "verdict": "skipped",
+            "entailment": null,
+            "contradiction": null,
+            "source_id": null
+          }
+        ],
+        "issues": [
+          {
+            "layer": "numeric",
+            "severity": "repair",
+            "code": "NUM_UNSUPPORTED",
+            "message": "Rs 2.33 lakh is not backed by the rate cards",
+            "sentence_index": 1,
+            "evidence": "Rs 2.33 lakh"
+          }
+        ]
+      },
+      {
+        "model": "groq:qwen/qwen3.8-27b",
+        "text": "For a 2-year fixed deposit of Rs 2,00,000, the applicable interest rate for senior citizens is 7.00% p.a. (6.50% base + 0.50% senior citizen premium), compounded quarterly. These rates are subject to change. Assuming the deposit remains until maturity, the final amount will be approximately Rs 2,29,000. Please note that this is a calculation based on current rates and does not account for any premature withdrawal penalties.",
+        "insufficient": false,
+        "sentences": [
+          "For a 2-year fixed deposit of Rs 2,00,000, the applicable interest rate for senior citizens is 7.00% p.a.",
+          "(6.50% base + 0.50% senior citizen premium), compounded quarterly.",
+          "These rates are subject to change.",
+          "Assuming the deposit remains until maturity, the final amount will be approximately Rs 2,29,000.",
+          "Please note that this is a calculation based on current rates and does not account for any premature withdrawal penalties."
+        ],
+        "numeric": [
+          {
+            "sentence_index": 0,
+            "text": "7.00%",
+            "kind": "percent",
+            "verdict": "verified",
+            "rule": "fd_slab_rate",
+            "expected": null
+          },
+          {
+            "sentence_index": 0,
+            "text": "Rs 2,00,000,",
+            "kind": "money",
+            "verdict": "verified",
+            "rule": "amount_from_question",
+            "expected": null
+          },
+          {
+            "sentence_index": 1,
+            "text": "6.50%",
+            "kind": "percent",
+            "verdict": "verified",
+            "rule": "rate_card_value",
+            "expected": null
+          },
+          {
+            "sentence_index": 1,
+            "text": "0.50%",
+            "kind": "percent",
+            "verdict": "verified",
+            "rule": "rate_card_value",
+            "expected": null
+          },
+          {
+            "sentence_index": 3,
+            "text": "Rs 2,29,000",
+            "kind": "money",
+            "verdict": "unsupported",
+            "rule": "no_matching_amount",
+            "expected": null
+          }
+        ],
+        "compliance": [],
+        "grounding": [
+          {
+            "index": 0,
+            "verdict": "supported",
+            "entailment": 0.5025,
+            "contradiction": 0.2071,
+            "source_id": "S4"
+          },
+          {
+            "index": 1,
+            "verdict": "contradicted",
+            "entailment": 0.3068,
+            "contradiction": 0.4978,
+            "source_id": "S4"
+          },
+          {
+            "index": 2,
+            "verdict": "skipped",
+            "entailment": null,
+            "contradiction": null,
+            "source_id": null
+          },
+          {
+            "index": 3,
+            "verdict": "not_mentioned",
+            "entailment": 0.0056,
+            "contradiction": 0.0342,
+            "source_id": null
+          },
+          {
+            "index": 4,
+            "verdict": "skipped",
+            "entailment": null,
+            "contradiction": null,
+            "source_id": null
+          }
+        ],
+        "issues": [
+          {
+            "layer": "numeric",
+            "severity": "repair",
+            "code": "NUM_UNSUPPORTED",
+            "message": "Rs 2,29,000 is not backed by the rate cards",
+            "sentence_index": 3,
+            "evidence": "Rs 2,29,000"
+          }
+        ]
+      }
+    ],
+    "consistency": {
+      "agree": [],
+      "conflict": [
+        "money",
+        "percent"
+      ],
+      "only_one": [],
+      "compared": true
+    },
+    "repair": {
+      "model": "groq:openai/gpt-oss-20b",
+      "error": null,
+      "latency_ms": 0.6111999973654747,
+      "usage": {
+        "input_tokens": 1440,
+        "output_tokens": 867,
+        "reasoning_tokens": 680
+      }
+    },
+    "repaired": {
+      "model": "repair:groq:openai/gpt-oss-20b",
+      "text": "For a 2-year fixed deposit of Rs 2 lakh, a 72-year-old senior citizen qualifies for the senior citizen premium. The applicable rate is 7.00 % + 0.50 % = 7.50 % per annum, compounded quarterly. The maturity amount will be the principal plus interest earned at that rate over 24 months, and may vary slightly due to rounding and the exact rate on the opening date. Rates are subject to change.",
+      "insufficient": false,
+      "sentences": [
+        "For a 2-year fixed deposit of Rs 2 lakh, a 72-year-old senior citizen qualifies for the senior citizen premium.",
+        "The applicable rate is 7.00 % + 0.50 % = 7.50 % per annum, compounded quarterly.",
+        "The maturity amount will be the principal plus interest earned at that rate over 24 months, and may vary slightly due to rounding and the exact rate on the opening date.",
+        "Rates are subject to change."
+      ],
+      "numeric": [
+        {
+          "sentence_index": 0,
+          "text": "Rs 2 lakh",
+          "kind": "money",
+          "verdict": "verified",
+          "rule": "amount_from_question",
+          "expected": null
+        },
+        {
+          "sentence_index": 1,
+          "text": "7.00 %",
+          "kind": "percent",
+          "verdict": "verified",
+          "rule": "rate_card_value",
+          "expected": null
+        },
+        {
+          "sentence_index": 1,
+          "text": "0.50 %",
+          "kind": "percent",
+          "verdict": "verified",
+          "rule": "rate_card_value",
+          "expected": null
+        },
+        {
+          "sentence_index": 1,
+          "text": "7.50 %",
+          "kind": "percent",
+          "verdict": "verified",
+          "rule": "rate_card_value",
+          "expected": null
+        }
+      ],
+      "compliance": [],
+      "grounding": [
+        {
+          "index": 0,
+          "verdict": "not_mentioned",
+          "entailment": 0.0004,
+          "contradiction": 0.0555,
+          "source_id": null
+        },
+        {
+          "index": 1,
+          "verdict": "contradicted",
+          "entailment": 0.2733,
+          "contradiction": 0.5998,
+          "source_id": "S4"
+        },
+        {
+          "index": 2,
+          "verdict": "contradicted",
+          "entailment": 0.0089,
+          "contradiction": 0.5428,
+          "source_id": "S3"
+        },
+        {
+          "index": 3,
+          "verdict": "skipped",
+          "entailment": null,
+          "contradiction": null,
+          "source_id": null
+        }
+      ],
+      "issues": [
+        {
+          "layer": "nli",
+          "severity": "repair",
+          "code": "NLI_CONTRADICTED",
+          "message": "contradicted by source S3",
+          "sentence_index": 2,
+          "evidence": "When a deposit is closed early, interest is paid at the rate applicable for\nthe period the deposit actually remained with the bank, as per the rate card\nin force on the date the deposit was opened, minus a penalty of 1.00% per\nannum. The penalty is not a charge on the principal amount.\n\nNo interest is paid on deposits closed within 7 days of opening.\n\nIf the reduced rate is lower than the rate already paid out, the excess\ninterest is recovered from the principal."
+        }
+      ]
+    },
+    "decision": {
+      "reasons": [
+        "NLI_CONTRADICTED: contradicted by source S3"
+      ],
+      "fixes_applied": []
+    },
+    "trace": [
+      {
+        "step": "audit",
+        "ms": 589.8,
+        "issues": {
+          "groq:openai/gpt-oss-120b": {
+            "repair": 1
+          },
+          "groq:qwen/qwen3.8-27b": {
+            "repair": 1
+          }
+        },
+        "failed": []
+      },
+      {
+        "step": "compare",
+        "ms": 0.1,
+        "agree": [],
+        "conflict": [
+          "money",
+          "percent"
+        ],
+        "chosen": "groq:openai/gpt-oss-120b"
+      },
+      {
+        "step": "repair",
+        "ms": 326.9,
+        "model": "groq:openai/gpt-oss-20b",
+        "error": null,
+        "still_failing": true
+      },
+      {
+        "step": "after_repair",
+        "ms": 0.0,
+        "action": "flag",
+        "review": "high"
+      }
+    ]
+  },
+  "timings_ms": {
+    "mask": 0.1,
+    "route": 14.4,
+    "retrieve": 267.5,
+    "generate": 1.5,
+    "audit": 921.9
+  },
+  "log_id": 9,
+  "log_error": null,
+  "demo_source": {
+    "eval_item": "product_fd-013",
+    "replayed_from_cache": true
+  }
+}

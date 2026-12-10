@@ -11,6 +11,7 @@ import { actionMeta, describePii, isRouted, TONE_CLASSES } from "@/lib/verdict";
 import { AnswerBody, VerdictLegend } from "./answer-body";
 import { ActionBadge, ModelName, ReviewBadge, ToneBadge } from "./badges";
 import { SourcesList, sourceElementId } from "./sources";
+import { useMode } from "@/components/providers";
 
 /** The model whose answer was chosen (before any repair). chosen_model may be "repair:<model>". */
 export function baseChosenModel(record: AuditRecord): string | null {
@@ -299,6 +300,26 @@ function ConsistencyPanel({ record }: { record: AuditRecord }) {
   );
 }
 
+/** Demo mode only: where a replayed record came from (real run or illustrative). */
+export function Provenance({ record }: { record: AuditRecord }) {
+  const { demo } = useMode();
+  const p = record.demo;
+  if (!demo || !p) return null;
+  return (
+    <p className="text-xs text-muted-foreground" data-testid="provenance">
+      {p.kind === "real" ? (
+        <>
+          Real run · audit-log row {p.row}
+          {p.eval_item && <> · eval item <span className="font-mono">{p.eval_item}</span></>}
+          {p.replayed_from_cache && " · model answers replayed from the recorded-answer cache"}
+        </>
+      ) : (
+        <>Illustrative · hand-built in the real record format (the evaluation produced no genuine block to show)</>
+      )}
+    </p>
+  );
+}
+
 /** The full audit view of one record. Used by the chat page, the review console and the log browser. */
 export function RecordView({ record }: { record: AuditRecord }) {
   const prefix = useId().replace(/:/g, "");
@@ -342,6 +363,7 @@ export function RecordView({ record }: { record: AuditRecord }) {
 
   return (
     <div className="space-y-6">
+      <Provenance record={record} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <FinalAnswer record={record} />
         <WhyPanel record={record} />

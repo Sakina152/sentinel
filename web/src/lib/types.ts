@@ -193,6 +193,18 @@ export interface AuditRecord {
   timings_ms: Timings;
   /** Only on GET /api/log/{id}: append-only review actions for this row, oldest first. */
   reviews?: ReviewEntry[];
+  /** Present on recorded demo records (docs/api/real_records): which eval item produced it. */
+  demo_source?: { eval_item: string; replayed_from_cache: boolean };
+  /** Frontend-only: provenance of a demo-mode record (never sent by the API). */
+  demo?: DemoProvenance;
+}
+
+export interface DemoProvenance {
+  kind: "real" | "illustrative";
+  /** Audit-log row the real record came from. */
+  row: number | null;
+  eval_item: string | null;
+  replayed_from_cache: boolean;
 }
 
 export interface LogItem {

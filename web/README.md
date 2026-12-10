@@ -14,7 +14,7 @@ Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui + Recharts. Tests u
 | `/` | Ask a question and watch the pipeline stream live (mask, route, retrieve, generate, audit, log). The result shows the decision and review level, the reasons, both model answers highlighted sentence by sentence, number and compliance findings, the repair diff, model agreement and the versioned sources. |
 | `/review` | Reviewer console: the review queue (must-review first), the full audit of an item, and approve/reject with a note. Review actions are append-only, so the log row never changes. |
 | `/log` | The audit log with action (server-side `?action=`) and needs-review filters. Each row links to its record page. |
-| `/log/[id]` | One audit record by URL (shareable, with a copy-link button): the full audit view and its review history. Unknown or invalid ids show a "not found" state. In demo mode the ids are 1–6. |
+| `/log/[id]` | One audit record by URL (shareable, with a copy-link button): the full audit view and its review history. Unknown or invalid ids show a "not found" state. In demo mode the ids are 1 and 7–12. |
 | `/metrics` | Offline eval (catch rate and false-positive rate with 95% intervals, catches by error kind before vs after the fixes) and live counts and latency. |
 | `/kb` | Knowledge-base document versions on a timeline, grouped by document `family`. |
 | `/about` | How the pipeline works, the four checks, the key numbers and the tech stack. |
@@ -30,9 +30,11 @@ npm run dev            # http://localhost:3000
 ```
 
 With no environment set, the app runs in **demo mode**. It replays recorded audit records in the
-browser, with realistic stage timings, so no backend is needed. The FD example is a real record
-from the backend. The other examples are illustrative records in the exact API format, one per
-decision path.
+browser, with a simulated stage timeline, so no backend is needed. The example questions are those
+of the recorded records. Audit-log rows 1 and 7–11 are **real pipeline runs** (allow, repair, flag,
+redirect, refuse; rows 7–11 replay eval questions from the recorded-answer cache). The "block"
+example (row 12) is **illustrative**: it is hand-built in the real record format, because the
+evaluation produced no genuine block. The UI labels each record's provenance in demo mode.
 
 To use the real backend, start it from the repo root
 (`.venv/Scripts/python -B scripts/serve.py --port 8000`). Then create `web/.env.local`:

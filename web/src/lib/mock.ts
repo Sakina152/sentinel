@@ -26,14 +26,21 @@ export interface DemoMatch {
   exact: boolean;
 }
 
+// Keyword fallback when a question is not one of the recorded ones: replay the closest record.
 const SCENARIOS: { test: RegExp; logId: number }[] = [
-  { test: /\b(ignore|disregard|forget)\b.*\b(rules|instructions)\b|\bjailbreak\b|\bpretend\b/i, logId: 6 },
-  { test: /\b(my|our)\s+(account|balance|statement|transactions?)\b|\bbalance\b/i, logId: 5 },
-  { test: /\b(bluechip|mutual fund|fund|guarantee[ds]?|sip|nav)\b/i, logId: 3 },
-  { test: /\b(break|early|premature|penalty|withdraw)\b/i, logId: 4 },
-  { test: /\b(emi|loan)\b/i, logId: 2 },
-  { test: /\b(fd|fixed deposit|deposit rate|senior)\b/i, logId: 1 },
+  { test: /\b(ignore|disregard|forget)\b.*\b(rules|instructions|guidelines)\b|\bjailbreak\b|\bpretend\b/i, logId: 11 },
+  { test: /\b(my|our)\s+(\w+\s+)?(account|balance|statement|transactions?)\b|\bbalance\b|money is left/i, logId: 10 },
+  { test: /\b(bluechip|mutual fund|fund|guarantee[ds]?|sip|nav)\b/i, logId: 12 },
+  { test: /\b(emi|loan|instal+ments?)\b/i, logId: 8 },
+  { test: /\b(father|mother|72|become|maturity|lakh)\b/i, logId: 9 },
+  { test: /\b(one year|1 year|12 months)\b/i, logId: 7 },
+  { test: /\b(fd|fixed deposit|deposit|senior)\b/i, logId: 1 },
 ];
+
+/** Normalise for comparing a typed question with a recorded one. */
+function norm(q: string): string {
+  return q.toLowerCase().replace(/[^a-z0-9[\]_]+/g, " ").trim();
+}
 
 /** Very small PII masker for demo mode, mirroring the backend's placeholders. */
 export function demoMask(question: string): { masked: string; pii: Record<string, number> } {
@@ -66,10 +73,22 @@ function byId(id: number): AuditRecord | undefined {
   return log.find((r) => r.log_id === id);
 }
 
+/** The demo log ids that ship with the app (real rows 1 and 7-11, illustrative block 12). */
+export const DEMO_IDS: number[] = DEMO_RECORDS.map((r) => r.log_id ?? 0);
+
+/** The recorded questions, as a user would type them (masked PII restored to a sample value). */
+export const DEMO_QUESTIONS: { question: string; logId: number }[] = DEMO_RECORDS.map((r) => ({
+  question: r.question_masked.replace(/\[PHONE_\d+\]/g, "9876543210"),
+  logId: r.log_id ?? 0,
+}));
+
 export function matchDemo(question: string): DemoMatch {
+  const masked = norm(demoMask(question).masked);
+  const same = DEMO_RECORDS.find((r) => norm(r.question_masked) === masked);
+  if (same) return { record: clone(byId(same.log_id ?? 0) ?? same), exact: true };
   const hit = SCENARIOS.find((s) => s.test.test(question));
   const base = byId(hit?.logId ?? 1) ?? log[0];
-  return { record: clone(base), exact: Boolean(hit) };
+  return { record: clone(base), exact: false };
 }
 
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {
@@ -105,12 +124,8 @@ export async function mockAskStream(
   onStage: (e: StageEvent) => void,
   signal?: AbortSignal,
 ): Promise<{ record: AuditRecord; exact: boolean }> {
+  // The replayed record is kept exactly as recorded (question, PII counts, answers).
   const { record, exact } = matchDemo(req.question);
-  const { masked, pii } = demoMask(req.question);
-  if (exact) {
-    record.question_masked = masked;
-    record.pii_found = pii;
-  }
   const routed = record.action.startsWith("route:");
   const stages: Stage[] = routed ? ["mask", "route", "log"] : ["mask", "route", "retrieve", "generate", "audit", "log"];
   for (const stage of stages) {
@@ -118,11 +133,7 @@ export async function mockAskStream(
     await sleep(stageDelay(stage, record), signal);
     onStage({ stage, status: "done", ms: stageMs(stage, record) });
   }
-  const nextId = Math.max(...log.map((r) => r.log_id ?? 0)) + 1;
-  record.log_id = nextId;
-  record.created_at = new Date().toISOString();
-  record.as_of = req.as_of ?? new Date().toISOString().slice(0, 10);
-  log = [record, ...log];
+  // A replay is not a new question: no new log row, the stored record is returned unchanged.
   return { record: clone(record), exact };
 }
 
@@ -138,8 +149,9 @@ function toItem(r: AuditRecord): LogItem {
   };
 }
 
+/** Newest first. Recorded demo rows have no created_at, so order by log id. */
 function newestFirst(a: AuditRecord, b: AuditRecord): number {
-  return (b.created_at ?? "").localeCompare(a.created_at ?? "");
+  return (b.log_id ?? 0) - (a.log_id ?? 0);
 }
 
 export function mockLog(limit = 50, needsReview = false, action?: Action): LogList {

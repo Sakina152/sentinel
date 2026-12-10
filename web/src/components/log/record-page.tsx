@@ -7,6 +7,7 @@ import { useMode } from "@/components/providers";
 import { RecordLoader } from "@/components/audit/record-loader";
 import { CopyLinkButton } from "@/components/audit/record-actions";
 import { parseLogId } from "@/lib/record-link";
+import { DEMO_IDS } from "@/lib/mock";
 
 export function RecordNotFound({ raw }: { raw: string }) {
   const { demo } = useMode();
@@ -16,7 +17,7 @@ export function RecordNotFound({ raw }: { raw: string }) {
       <h2 className="text-lg font-semibold">Audit record not found</h2>
       <p className="max-w-md text-sm text-muted-foreground">
         There is no audit-log row <span className="font-mono">{raw}</span>
-        {demo ? " in the demo data (demo rows are 1–6; rows asked in demo mode last only until the page is reloaded)." : "."}
+        {demo ? ` in the demo data (demo rows are ${DEMO_IDS.join(", ")}).` : "."}
       </p>
       <Button asChild variant="outline" size="sm">
         <Link href="/log">Browse the audit log</Link>

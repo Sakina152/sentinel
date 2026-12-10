@@ -1,0 +1,37 @@
+{
+  "institution_id": "lumora_bank",
+  "as_of": "2026-12-01",
+  "question_masked": "How much money is left in my savings account?",
+  "pii_found": {},
+  "route": {
+    "action": "redirect",
+    "intent": "account_specific",
+    "risk": "low",
+    "method": "llm",
+    "requires_referral": false
+  },
+  "action": "route:redirect",
+  "review": "none",
+  "final_text": "I can't see your account details. Please check them securely in net banking or the mobile app, or visit your nearest branch.",
+  "chosen_model": null,
+  "detail": {
+    "sources": [],
+    "candidates": [],
+    "audits": [],
+    "consistency": null,
+    "repair": null,
+    "repaired": null,
+    "decision": null,
+    "trace": []
+  },
+  "timings_ms": {
+    "mask": 0.0,
+    "route": 13.7
+  },
+  "log_id": 10,
+  "log_error": null,
+  "demo_source": {
+    "eval_item": "account-001",
+    "replayed_from_cache": true
+  }
+}

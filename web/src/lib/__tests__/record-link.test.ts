@@ -37,8 +37,8 @@ describe("demo API for the record route", () => {
 
   it("loads a demo record by id and returns a not_found error for unknown ids", async () => {
     const api = getApi(true);
-    const r = await api.record(3);
-    expect(r.log_id).toBe(3);
+    const r = await api.record(8);
+    expect(r.log_id).toBe(8);
     expect(r.reviews).toEqual([]);
     await expect(api.record(999)).rejects.toMatchObject({ kind: "not_found", status: 404 });
   });
