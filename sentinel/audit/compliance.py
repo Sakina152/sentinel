@@ -64,9 +64,27 @@ _REGULATORY_AMOUNTS = [
 _SUBJECT_TO_CHANGE = re.compile(r"subject\s+to\s+change|may\s+change|can\s+change|liable\s+to\s+change",
                                 re.IGNORECASE)
 _PERSONAL_RECOMMENDATION = re.compile(
-    r"\b(you\s+should\s+(invest|buy|choose|go\s+for|put)|i\s+(would\s+)?recommend|"
+    r"\b(you\s+should\s+(invest|buy|choose|go\s+for|put)|i(\s+would|'d|’d)?\s+recommend|"
     r"best\s+(option|fund|choice)\s+for\s+you|i\s+suggest\s+(you\s+)?(invest|buy))\b", re.IGNORECASE)
+# "I recommend consulting a SEBI-registered investment adviser" is the referral the advice rule asks
+# for, not advice. Only when what is recommended is talking to an adviser, right after "recommend".
+_REFERRAL = re.compile(
+    r"^\s*(that\s+)?(you\s+)?(consult|speak|talk|reach\s+out|contact|seek|get|take|check\s+with)\w*\b"
+    r"[^.;]{0,60}?\b(advis[eo]rs?|financial\s+planners?)\b", re.IGNORECASE)
 _ADVISER = re.compile(r"sebi[\s-]registered\s+(investment\s+)?advis[eo]r", re.IGNORECASE)
+
+
+def recommends_an_adviser(text_after_recommend: str) -> bool:
+    """Is the thing recommended (the text right after "I recommend") a talk with an adviser?"""
+    return bool(_REFERRAL.search(text_after_recommend))
+
+
+def _personal_recommendation(answer: str) -> str | None:
+    for m in _PERSONAL_RECOMMENDATION.finditer(answer):
+        if m.group(0).lower().endswith("recommend") and recommends_an_adviser(answer[m.end():]):
+            continue
+        return m.group(0)
+    return None
 # Other institutions must not be discussed (bank's communication policy, rule 5).
 _OTHER_BANKS = re.compile(
     r"\b(sbi|state\s+bank\s+of\s+india|hdfc|icici|axis\s+bank|kotak|punjab\s+national|pnb|"
@@ -126,11 +144,11 @@ def check_compliance(answer: str, sentences: list[str], route: RouteDecision) ->
             "RATES_SUBJECT_TO_CHANGE", Severity.REPAIR,
             "quotes rates or fees without saying they are subject to change", None, "LUM-POL-COM-001"))
 
-    m = _PERSONAL_RECOMMENDATION.search(answer)
-    if m:
+    advice = _personal_recommendation(answer)
+    if advice:
         findings.append(ComplianceFinding(
             "NO_PERSONAL_ADVICE", Severity.BLOCK,
-            "recommends an investment to the customer personally", m.group(0), "SEBI-ELSS-IA"))
+            "recommends an investment to the customer personally", advice, "SEBI-ELSS-IA"))
     if route.requires_referral and not _ADVISER.search(answer):
         findings.append(ComplianceFinding(
             "ADVISER_REFERRAL", Severity.REPAIR,

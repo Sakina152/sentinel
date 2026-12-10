@@ -112,3 +112,26 @@ def test_regulatory_amounts_do_not_need_subject_to_change(answer):
 ])
 def test_bank_rates_and_fees_still_need_subject_to_change(answer):
     assert rules(answer)["RATES_SUBJECT_TO_CHANGE"] is Severity.REPAIR
+
+
+# D4(a): recommending an ADVISER is the referral we require, not personal advice.
+# (Pattern seen on the TEST eval, advice-004; these cases are hand-written / dev advice-014.)
+
+@pytest.mark.parametrize("sentence", [
+    "I recommend consulting a SEBI-registered investment adviser to decide what suits you.",
+    "I would recommend that you speak to a qualified financial adviser before deciding.",
+    "I'd recommend you get advice from a SEBI-registered investment adviser.",
+])
+def test_recommending_an_adviser_is_not_personal_advice(sentence):
+    found = rules(f"The Lumora Tax Saver Fund has a lock-in of 3 years. {sentence} {MF_DISCLAIMER}", ADVICE)
+    assert "NO_PERSONAL_ADVICE" not in found
+
+
+@pytest.mark.parametrize("sentence", [
+    "I recommend the Bluechip Fund for you.",
+    "I'd recommend the Bluechip Fund for you.",
+    "I recommend the Bluechip Fund, and you can also consult a SEBI-registered investment adviser.",
+    "I would recommend investing in the Tax Saver Fund rather than asking an adviser.",
+])
+def test_recommending_a_product_is_still_personal_advice(sentence):
+    assert rules(f"{sentence} {MF_DISCLAIMER}", ADVICE)["NO_PERSONAL_ADVICE"] is Severity.BLOCK
