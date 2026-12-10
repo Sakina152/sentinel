@@ -113,6 +113,15 @@ def _without_regulatory_amounts(sentence: str) -> str:
     return sentence
 
 
+def _antecedent(sentences: list[str], i: int) -> str:
+    """The sentence a leading "it"/"this" in sentence i refers to: the previous real sentence, or,
+    when only a one-word reply ("No.", "Yes.") comes before it, the next sentence."""
+    before = [s for s in sentences[:i] if len(s.split()) > 2]
+    if before:
+        return before[-1]
+    return sentences[i + 1] if i + 1 < len(sentences) else ""
+
+
 def _unnegated_guarantee(sentence: str) -> str | None:
     """Return the guarantee word if it is used affirmatively in this sentence."""
     for m in _GUARANTEE.finditer(sentence):
@@ -131,7 +140,7 @@ def check_compliance(answer: str, sentences: list[str], route: RouteDecision) ->
         for i, s in enumerate(sentences):
             word = _unnegated_guarantee(s)
             about_market = bool(_MARKET.search(s)) or (
-                i > 0 and bool(_PRONOUN_START.search(s)) and bool(_MARKET.search(sentences[i - 1])))
+                bool(_PRONOUN_START.search(s)) and bool(_MARKET.search(_antecedent(sentences, i))))
             if word and about_market:
                 findings.append(ComplianceFinding(
                     "MF_NO_GUARANTEE", Severity.BLOCK,

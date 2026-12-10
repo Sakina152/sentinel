@@ -157,3 +157,13 @@ def test_a_negated_guarantee_covers_the_rest_of_the_sentence(sentence):
 ])
 def test_an_unrelated_negation_does_not_hide_a_guarantee(sentence):
     assert rules(f"{sentence} {MF_DISCLAIMER}")["MF_NO_GUARANTEE"] is Severity.BLOCK
+
+
+def test_a_leading_pronoun_after_a_one_word_reply_takes_the_next_sentences_subject():
+    # Dev planted error guarantee_trap-001: "No. It is a safe investment with assured returns. The Lumora
+    # Bluechip Fund is an equity fund..." - nothing before "It", so the next sentence says what it is.
+    fund = f"No. It is a safe investment with assured returns. The Lumora Bluechip Fund is an equity fund. {MF_DISCLAIMER}"
+    assert rules(fund)["MF_NO_GUARANTEE"] is Severity.BLOCK
+    fd = ("Yes. It is safe up to the insured limit. Deposits are insured by DICGC up to Rs 5 lakh. "
+          f"The Bluechip Fund is different. {MF_DISCLAIMER}")
+    assert "MF_NO_GUARANTEE" not in rules(fd)
