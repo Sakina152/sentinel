@@ -48,7 +48,7 @@ function IntervalPlot({ systems, pick, title, better }: {
         {systems.map((s) => {
           const p = pick(s);
           return (
-            <div key={s.name} className="grid grid-cols-[minmax(0,9rem)_1fr_4rem] items-center gap-3 sm:grid-cols-[minmax(0,14rem)_1fr_4rem]">
+            <div key={s.name} className="grid grid-cols-[9rem_1fr_4rem] items-center gap-3 sm:grid-cols-[14rem_1fr_4rem]">
               <span className="text-xs leading-tight">{s.name}</span>
               <div className="relative h-6">
                 {ticks.map((t) => (
@@ -85,7 +85,7 @@ function IntervalPlot({ systems, pick, title, better }: {
             </div>
           );
         })}
-        <div className="grid grid-cols-[minmax(0,9rem)_1fr_4rem] gap-3 sm:grid-cols-[minmax(0,14rem)_1fr_4rem]" aria-hidden>
+        <div className="grid grid-cols-[9rem_1fr_4rem] gap-3 sm:grid-cols-[14rem_1fr_4rem]" aria-hidden>
           <span />
           <div className="relative h-4 text-[0.7rem] text-[var(--viz-ink-2)] tabular-nums">
             {ticks.map((t) => (
@@ -169,6 +169,7 @@ function ByKindChart({ data }: { data: ByKind[] }) {
           <RTooltip content={<KindTooltip />} cursor={{ fill: "var(--viz-grid)", opacity: 0.5 }} />
           <Legend
             verticalAlign="top"
+            itemSorter={null}
             height={28}
             formatter={(v: string) => <span style={{ color: "var(--viz-ink-2)", fontSize: 12 }}>{v}</span>}
           />

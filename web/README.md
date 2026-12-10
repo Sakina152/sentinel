@@ -1,36 +1,79 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sentinel web
 
-## Getting Started
+The frontend for Sentinel, a self-auditing LLM compliance engine. A customer question is PII-masked,
+routed, answered by two LLMs, audited sentence by sentence (exact numbers, RBI/SEBI rules, NLI
+grounding, model agreement) and allowed, repaired, flagged or blocked. The demo institution,
+**Lumora Bank, is fictional**.
 
-First, run the development server:
+Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui + Recharts. Tests use Vitest.
+
+## Pages
+
+| Route | What it shows |
+|---|---|
+| `/` | Ask a question and watch the pipeline stream live (mask, route, retrieve, generate, audit, log). The result shows the decision and review level, the reasons, both model answers highlighted sentence by sentence, number and compliance findings, the repair diff, model agreement and the versioned sources. |
+| `/review` | Reviewer console: the review queue (must-review first), the full audit of an item, and approve/reject with a note. Review actions are append-only, so the log row never changes. |
+| `/log` | The audit log with action and needs-review filters. Click a row to open the full record. |
+| `/metrics` | Offline eval (catch rate and false-positive rate with 95% intervals, catches by error kind before vs after the fixes) and live counts and latency. |
+| `/kb` | Knowledge-base document versions on a timeline. |
+| `/about` | How the pipeline works, the four checks, the key numbers and the tech stack. |
+
+## Run locally
+
+Requires Node 22+.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cd web
+npm install
+npm run dev            # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+With no environment set, the app runs in **demo mode**. It replays recorded audit records in the
+browser, with realistic stage timings, so no backend is needed. The FD example is a real record
+from the backend. The other examples are illustrative records in the exact API format, one per
+decision path.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+To use the real backend, start it from the repo root
+(`.venv/Scripts/python -B scripts/serve.py --port 8000`). Then create `web/.env.local`:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+NEXT_PUBLIC_API_URL=http://localhost:8000
+```
 
-## Learn More
+When a backend URL is set, the header's **Demo mode** switch flips between live and recorded data.
+The choice is saved in localStorage. If the backend is down, error states offer to switch to demo
+mode. A 429 (free-tier quota) shows the backend's message.
 
-To learn more about Next.js, take a look at the following resources:
+## Environment
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Variable | Meaning |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | Base URL of the Sentinel FastAPI backend, without a trailing slash. Empty means demo mode only. It is inlined at build time, so rebuild after changing it. |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The frontend needs no API keys.
 
-## Deploy on Vercel
+## Checks
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm run lint        # ESLint
+npm run typecheck   # tsc --noEmit
+npm test            # Vitest: SSE parser, verdict/colour mapping, API client, mocks, diff
+npm run build       # production build
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy to Vercel (free tier)
+
+1. Import the GitHub repository in Vercel.
+2. Set **Root Directory** to `web`. The framework preset is detected as Next.js.
+3. Optionally add `NEXT_PUBLIC_API_URL` (the public backend URL). The backend must allow the Vercel
+   origin in its CORS settings. Leave it empty to deploy the demo-mode site.
+4. Deploy. Each later push to the default branch redeploys.
+
+## Code map
+
+- `src/lib/types.ts`: TypeScript types for the API contract (`docs/api/CONTRACT.md`)
+- `src/lib/api.ts`: the client. One `SentinelApi` interface with an HTTP version and a demo version.
+- `src/lib/sse.ts`: an incremental Server-Sent Events parser for `fetch` body streams. `POST /api/ask/stream` cannot use `EventSource`.
+- `src/lib/mock.ts`, `src/mocks/`: demo-mode data and an in-memory log and review table
+- `src/lib/verdict.ts`: one place that maps decisions, verdicts and severities to labels and colours
+- `src/components/audit/`: the audit view shared by the chat, review and log pages

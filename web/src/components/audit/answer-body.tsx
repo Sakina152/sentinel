@@ -32,14 +32,19 @@ export function NumericChip({ f }: { f: NumericFinding }) {
   );
 }
 
+const SWATCH: Record<string, string> = {
+  supported: "border-emerald-600 bg-emerald-100 dark:border-emerald-400 dark:bg-emerald-900/60",
+  contradicted: "border-rose-600 bg-rose-100 dark:border-rose-400 dark:bg-rose-900/60",
+  not_mentioned: "border-dashed border-amber-600 bg-amber-100 dark:border-amber-400 dark:bg-amber-900/60",
+  skipped: "border-dotted border-zinc-500 bg-transparent",
+};
+
 export function VerdictLegend() {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="Sentence grounding legend">
       {VERDICTS.map((v) => (
         <li key={v} className="flex items-center gap-1.5">
-          <span className={cn("inline-block h-3 w-5 rounded-sm underline decoration-2 underline-offset-2", verdictHighlight(v))} aria-hidden>
-            <span className="sr-only">swatch</span>
-          </span>
+          <span className={cn("inline-block h-3.5 w-6 rounded-sm border-b-2", SWATCH[v])} aria-hidden />
           {verdictMeta(v).label}
         </li>
       ))}

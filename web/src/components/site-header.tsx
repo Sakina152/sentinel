@@ -102,10 +102,10 @@ export function SiteHeader() {
         </nav>
         <div className="ml-auto flex items-center gap-3">
           <span
-            className="hidden rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-900 sm:inline dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+            className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
             title="Lumora Bank is a fictional institution. All products, rates and records are demo data."
           >
-            Demo · fictional bank{demo ? " · sample data" : ""}
+            Demo · fictional bank<span className="hidden sm:inline">{demo ? " · sample data" : ""}</span>
           </span>
           <ModeSwitch />
           <ThemeMenu />

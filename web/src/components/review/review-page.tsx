@@ -173,7 +173,7 @@ export function ReviewPage() {
             <RecordLoader id={selected} version={version}>
               {(record) => (
                 <ReviewForm
-                  key={`${record.log_id}`}
+                  key={`form-${record.log_id}`}
                   logId={selected}
                   onDone={() => setVersion((v) => v + 1)}
                 />

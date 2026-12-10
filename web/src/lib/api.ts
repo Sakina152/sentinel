@@ -132,7 +132,7 @@ export interface SentinelApi {
   kb(): Promise<KbResponse>;
 }
 
-const realApi: SentinelApi = {
+export const httpApi: SentinelApi = {
   demo: false,
   health: () => http<Health>("/api/health"),
   async askStream(req, h, signal) {
@@ -209,6 +209,6 @@ const demoApi: SentinelApi = {
 };
 
 export function getApi(demo: boolean): SentinelApi {
-  return demo || !HAS_BACKEND ? demoApi : realApi;
+  return demo || !HAS_BACKEND ? demoApi : httpApi;
 }
 

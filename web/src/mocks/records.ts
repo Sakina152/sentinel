@@ -5,6 +5,7 @@
 
 import type { AuditRecord, KbResponse, Source } from "@/lib/types";
 import sampleRecord from "./sample_record.json";
+import kbLive from "./kb_live.json";
 
 const GPT = "groq:openai/gpt-oss-120b";
 const QWEN = "groq:qwen/qwen3.8-27b";
@@ -457,16 +458,5 @@ export const DEMO_RECORDS: AuditRecord[] = [
   RECORD_ALLOW, RECORD_REPAIR, RECORD_BLOCK, RECORD_FLAG, RECORD_REDIRECT, RECORD_REFUSE,
 ];
 
-/** Fuller knowledge base for demo mode, matching the versions in data/institutions/lumora_bank. */
-export const DEMO_KB: KbResponse = {
-  institution: { id: "lumora_bank", name: "Lumora Bank", fictional: true, regulators: ["RBI", "SEBI"] },
-  documents: [
-    { doc_id: "FD-2026-11", title: "Lumora Bank Fixed Deposit Interest Rates", doc_type: "product", effective_from: "2026-11-15", effective_to: null, sections: ["fixed_deposit"] },
-    { doc_id: "FD-2026-04", title: "Lumora Bank Fixed Deposit Interest Rates", doc_type: "product", effective_from: "2026-04-01", effective_to: "2026-11-14", sections: ["fixed_deposit"] },
-    { doc_id: "LOANS-2026-04", title: "Lumora Loans", doc_type: "product", effective_from: "2026-04-01", effective_to: null, sections: ["personal_loan", "home_loan", "car_loan"] },
-    { doc_id: "CARDS-2026-04", title: "Lumora Credit Cards", doc_type: "product", effective_from: "2026-04-01", effective_to: null, sections: ["everyday", "prestige"] },
-    { doc_id: "MF-2026-04", title: "Lumora Mutual Fund Schemes", doc_type: "product", effective_from: "2026-04-01", effective_to: null, sections: ["bluechip", "tax_saver", "liquid", "short_duration"] },
-    { doc_id: "LUM-POL-FD-001", title: "Premature Withdrawal of Fixed Deposits", doc_type: "policy", effective_from: "2026-04-01", effective_to: null, sections: ["Eligibility", "Interest on premature withdrawal", "Senior citizens"] },
-    { doc_id: "LUM-POL-COM-001", title: "Customer Communication Policy for Digital Assistants", doc_type: "policy", effective_from: "2026-04-01", effective_to: null, sections: ["Scope", "Rules"] },
-  ],
-};
+/** Knowledge base for demo mode: a copy of the real GET /api/kb response (2026-12-10). */
+export const DEMO_KB = kbLive as KbResponse;

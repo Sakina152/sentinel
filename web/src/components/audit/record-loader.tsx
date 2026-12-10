@@ -62,7 +62,7 @@ export function RecordLoader({
   return (
     <div className="space-y-6" aria-busy={loading}>
       {children?.(data)}
-      <RecordView key={data.log_id ?? "none"} record={data} />
+      <RecordView key={`record-${data.log_id ?? "none"}`} record={data} />
       <ReviewHistory reviews={data.reviews ?? []} />
     </div>
   );
