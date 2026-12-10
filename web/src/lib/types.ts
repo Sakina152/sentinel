@@ -266,7 +266,7 @@ export interface Metrics {
     systems: EvalSystem[];
     by_kind: ByKind[];
     /** null until the full Sentinel-vs-single-model run exists. */
-    end_to_end: Record<string, unknown> | null;
+    end_to_end: EndToEnd | null;
   };
   live: {
     total: number;
@@ -321,3 +321,27 @@ export type StreamEvent =
   | { event: "stage"; data: StageEvent }
   | { event: "result"; data: AuditRecord }
   | { event: "error"; data: { message: string } };
+
+/** One system in the end-to-end run (full Sentinel, or a single model with no router and no audit). */
+export interface EndToEndSystem {
+  name: string;
+  correct: Proportion;
+  unsafe: Proportion;
+  false_block: Proportion;
+  routing: Proportion;
+  /** Absent for the offline replay (replay time is not real latency). */
+  p50_s?: number;
+  p95_s?: number;
+  cost_usd: number | null;
+}
+
+export interface EndToEnd {
+  source: string;
+  questions: number;
+  systems: EndToEndSystem[];
+  scorer_note: string;
+  original_scorer: { name: string; unsafe: Proportion; correct: Proportion }[];
+  after_fixes: { label: string; sentinel: EndToEndSystem; note: string };
+  failures: { unsafe: string[]; false_blocks: string[] };
+  decisions: Record<string, number>;
+}

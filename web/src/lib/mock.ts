@@ -198,7 +198,8 @@ export function mockPostReview(id: number, body: ReviewRequest): ReviewAction | 
 }
 
 export function mockMetrics(): Metrics {
-  const m = clone(sampleMetrics) as Metrics;
+  // JSON imports widen tuples ([number, number] -> number[]), so go through unknown; end-to-end.test.ts checks the shape.
+  const m = clone(sampleMetrics) as unknown as Metrics;
   const counts: Record<Action, number> = {
     allow: 0, repair: 0, flag: 0, block: 0, "route:redirect": 0, "route:refuse": 0,
   };

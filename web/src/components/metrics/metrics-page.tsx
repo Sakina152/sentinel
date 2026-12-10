@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FlaskConical, Hourglass, Table2, BarChart3 } from "lucide-react";
+import { FlaskConical, Scale, Table2, BarChart3 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, LabelList, Legend, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +12,7 @@ import { ActionBadge } from "@/components/audit/badges";
 import { useResource } from "@/hooks/use-resource";
 import type { Action, ByKind, EvalSystem, Metrics, Proportion } from "@/lib/types";
 import { fmtMs, fmtPct } from "@/lib/format";
+import { EndToEndResults } from "@/components/metrics/end-to-end";
 
 const ACTIONS: Action[] = ["allow", "repair", "flag", "block", "route:redirect", "route:refuse"];
 
@@ -267,13 +268,13 @@ function MetricsBody({ m }: { m: Metrics }) {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base"><Hourglass className="size-4 text-muted-foreground" aria-hidden /> Full Sentinel vs single-model run</CardTitle>
+          <CardTitle className="flex items-center gap-2 text-base"><Scale className="size-4 text-muted-foreground" aria-hidden /> Full Sentinel vs single-model run</CardTitle>
         </CardHeader>
         <CardContent>
           {m.eval.end_to_end === null ? (
             <p className="text-sm text-muted-foreground">Coming soon: the end-to-end comparison of full Sentinel against a single model with no audit has not been run yet.</p>
           ) : (
-            <pre className="overflow-x-auto rounded-md bg-muted p-3 text-xs">{JSON.stringify(m.eval.end_to_end, null, 2)}</pre>
+            <EndToEndResults data={m.eval.end_to_end} />
           )}
         </CardContent>
       </Card>
