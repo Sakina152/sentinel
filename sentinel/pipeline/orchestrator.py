@@ -117,6 +117,22 @@ class Sentinel:
         self._auditor = auditor  # None = stop after generation (used by some tests and scripts)
         self._audit_log = audit_log  # None = don't persist (tests, scripts)
 
+    @property
+    def answering_clients(self) -> list[LLMClient]:
+        return list(self._clients)
+
+    @property
+    def retriever(self) -> SupportsSearch:
+        return self._retriever
+
+    @property
+    def top_n_sources(self) -> int:
+        return self._top_n
+
+    @property
+    def model_timeout_s(self) -> float:
+        return self._timeout_s
+
     async def handle(self, question: str, as_of: date | None = None,
                      progress: Progress | None = None) -> PipelineResult:
         as_of = as_of or date.today()

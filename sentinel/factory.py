@@ -47,8 +47,10 @@ def build_auditor(settings: Settings, data, bank_name: str) -> AuditWorkflow:
 
 @asynccontextmanager
 async def open_sentinel(settings: Settings, institution_id: str = "lumora_bank",
-                        audit: bool = True, conn: psycopg.AsyncConnection | None = None) -> AsyncIterator[Sentinel]:
-    """A ready Sentinel. Pass `conn` to share a DB connection (the caller then closes it)."""
+                        audit: bool = True, conn: psycopg.AsyncConnection | None = None,
+                        log: bool = True) -> AsyncIterator[Sentinel]:
+    """A ready Sentinel. Pass `conn` to share a DB connection (the caller then closes it).
+    log=False skips the audit log (the evaluation must not fill the live log with test questions)."""
     data = load_institution(DATA / "institutions" / institution_id)
     institution = data.institution
     clients = [wrap_client(c, settings) for c in build_answering_clients(settings)]  # fails fast if a key is missing
@@ -70,7 +72,7 @@ async def open_sentinel(settings: Settings, institution_id: str = "lumora_bank",
             answering_clients=clients,
             model_timeout_s=settings.model_timeout_s,
             auditor=build_auditor(settings, data, institution.name) if audit else None,
-            audit_log=AuditLogStore(conn) if audit else None,
+            audit_log=AuditLogStore(conn) if audit and log else None,
         )
     finally:
         if own_conn:
