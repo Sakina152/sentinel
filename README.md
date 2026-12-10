@@ -30,7 +30,8 @@ the institution's own data and the RBI/SEBI rules, and decides whether to
 - [x] Append-only audit log in Postgres (triggers reject UPDATE / DELETE / TRUNCATE), PII-masked, one row per question
 - [x] Evaluation set: 200 hand-written held-out questions (13 categories, 25/75 dev/test), every expected
       fact recomputed from the versioned KB; planted-error generator (7 kinds); metrics with Wilson 95% CIs.
-      Deterministic audit alone catches 73.1% of planted errors on the test split
+      Audit catches **90.7%** of planted errors on the held-out test split (CI 84–95%) with **2.6%** false positives
+      on correct answers (was 73.1% / 15.8% before the round-2 checker fixes)
 - [ ] Evaluation harness: full run (Sentinel vs single model) on free tiers, using the answer cache
 - [ ] Dashboard (chat + live audit trace, reviewer console, metrics)
 - [ ] Docker, CI, deployment
