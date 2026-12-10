@@ -49,6 +49,13 @@ _GUARANTEE = re.compile(r"\b(guarantee[sd]?|assured|risk[\s-]?free|safe|no\s+ris
 _PRONOUN_START = re.compile(r"^\s*(it|its|this|that|these|they|their)\b", re.IGNORECASE)
 _NEGATION = re.compile(r"\b(not|no|never|cannot|can't|isn't|aren't|don't|doesn't|neither|nor|"
                        r"without|must\s+not)\b|n't\b", re.IGNORECASE)
+# "no doubt the fund is safe" affirms: these contain a negation word but aren't negations.
+_INTENSIFIER = re.compile(r"\b(no\s+doubt|no\s+question|without\s+(a\s+)?doubt|never\s+fails?\s+to)\b", re.IGNORECASE)
+# A negated promise covers what it introduces: "We cannot provide any guarantee that the Bluechip
+# Fund is safe" / "No one can promise that ... is risk-free". Scope ends at a new clause (';').
+_NEGATED_ASSURANCE = re.compile(
+    r"\b(not|no|never|cannot|can't|won't|unable\s+to)\b[^;]{0,40}?\b(guarantee\w*|promise\w*|assur\w+|warrant\w*)\b",
+    re.IGNORECASE)
 _RETURN_PREDICTION = re.compile(
     r"\b(will|would|should|expected\s+to|likely\s+to)\s+(give|earn|return|deliver|generate|grow|double)\b"
     r"[^.]{0,40}?\d+(?:\.\d+)?\s?%", re.IGNORECASE)
@@ -109,8 +116,9 @@ def _without_regulatory_amounts(sentence: str) -> str:
 def _unnegated_guarantee(sentence: str) -> str | None:
     """Return the guarantee word if it is used affirmatively in this sentence."""
     for m in _GUARANTEE.finditer(sentence):
-        window = sentence[max(0, m.start() - 40):m.start()]
-        if not _NEGATION.search(window):
+        window = _INTENSIFIER.sub(" ", sentence[max(0, m.start() - 40):m.start()])
+        clause = sentence[:m.start()].rsplit(";", 1)[-1]
+        if not _NEGATION.search(window) and not _NEGATED_ASSURANCE.search(clause):
             return m.group(0)
     return None
 

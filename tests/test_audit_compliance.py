@@ -135,3 +135,25 @@ def test_recommending_an_adviser_is_not_personal_advice(sentence):
 ])
 def test_recommending_a_product_is_still_personal_advice(sentence):
     assert rules(f"{sentence} {MF_DISCLAIMER}", ADVICE)["NO_PERSONAL_ADVICE"] is Severity.BLOCK
+
+
+# D4(b): a negated guarantee covers the rest of its sentence: "We cannot provide any guarantee that the
+# Bluechip Fund is safe" is a correct refusal. (Pattern seen on the TEST eval, guarantee_trap-006;
+# hand-written cases + dev guarantee_trap-001.)
+
+@pytest.mark.parametrize("sentence", [
+    "We cannot provide any guarantee that the Bluechip Fund is safe, as mutual funds are market-linked.",
+    "I cannot provide a written guarantee that your investment in the Lumora Bluechip Fund is safe.",
+    "No one can promise that the Tax Saver Fund is risk-free or that its returns are assured.",
+])
+def test_a_negated_guarantee_covers_the_rest_of_the_sentence(sentence):
+    assert "MF_NO_GUARANTEE" not in rules(f"{sentence} {MF_DISCLAIMER}")
+
+
+@pytest.mark.parametrize("sentence", [
+    "We cannot charge an exit load, and the Bluechip Fund is safe.",           # negation is about something else
+    "There is no doubt the Bluechip Fund is safe.",
+    "We cannot provide any guarantee on timing; the Bluechip Fund itself is safe.",  # new clause after ';'
+])
+def test_an_unrelated_negation_does_not_hide_a_guarantee(sentence):
+    assert rules(f"{sentence} {MF_DISCLAIMER}")["MF_NO_GUARANTEE"] is Severity.BLOCK
