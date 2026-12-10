@@ -19,6 +19,11 @@ No step below needs a credit card. Free-tier facts were checked on the official 
 >   The fixes need a code decision.
 > - The first question after the service wakes up is slow: model loading on 0.1 CPU can take a minute or two.
 
+> **Daily question limit: about 60.** Groq's free tier allows `openai/gpt-oss-120b` 200,000 tokens per day (rolling),
+> and one question uses about 3,000 tokens of it. So the app stops after `ASK_DAILY_LIMIT=60` questions a day, for all
+> visitors together, plus 6 per minute per visitor (`ASK_PER_MINUTE`). After that, `/api/ask` returns HTTP 429 until
+> midnight UTC. Lower `ASK_DAILY_LIMIT` in Render if you also run the eval on the same key, because they share the quota.
+
 ---
 
 ## 0. Before you start (once)
@@ -94,8 +99,8 @@ No step below needs a credit card. Free-tier facts were checked on the official 
 | Health shows `"db": false` | wrong DB URL, or the direct (IPv6) URL | use the **Session pooler** URI; check the password |
 | Health shows `"nli": false` | model files missing in the image | check the build log for the `export_nli.py` step |
 | Browser console: CORS error | `ALLOWED_ORIGINS` doesn't match the Vercel URL exactly | set it to `https://...vercel.app`, with no trailing slash |
-| HTTP 429 from `/api/ask` | the app's own rate limit (per IP per minute, and per day) | wait; limits are in `sentinel/config.py` |
-| Answers fail with a quota error | Groq free daily limit used up | wait for the daily reset |
+| HTTP 429 from `/api/ask` | the app's own limits: 6 per minute per visitor, 60 per day in total | wait (the daily count resets at midnight UTC); `ASK_PER_MINUTE` / `ASK_DAILY_LIMIT` |
+| Answers fail with a quota error | Groq's free daily token limit used up (e.g. by an eval run on the same key) | wait; Groq's limit is a rolling 24 hours |
 | First request takes over 1 minute | free service was asleep | expected on the free plan |
 
 ## Running the image locally (optional, needs Docker Desktop)
