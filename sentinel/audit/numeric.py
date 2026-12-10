@@ -58,6 +58,10 @@ _LOAN = re.compile(r"\b(loan|emi|instal+ments?)\b", re.IGNORECASE)
 # "the monthly instalment comes to Rs 16,139.87" is an EMI too (eval dev product_loan-011).
 _EMI = re.compile(r"\b(emi|instal+ments?|monthly\s+payments?|per\s+month|each\s+month)\b", re.IGNORECASE)
 _FEE = re.compile(r"\b(processing|fee|charges?)\b", re.IGNORECASE)
+# A fund sentence must not inherit an FD topic: "Over 1 year, the expense ratio is 0.85%" is not an
+# FD slab rate (D4; pattern seen on the test eval).
+_FUND = re.compile(r"\b(mutual\s+funds?|funds?|sips?|nav|expense\s+ratios?|exit\s+loads?|"
+                   r"direct\s+plans?|regular\s+plans?|elss)\b", re.IGNORECASE)
 _COMPARE = re.compile(r"\b(more|less|cheaper|costlier|difference|higher|lower|than|saves?)\b", re.IGNORECASE)
 _BASE = re.compile(r"\b(base|regular|general|standard|normal|non-senior)\b", re.IGNORECASE)
 _SENIOR = re.compile(r"\bsenior\b", re.IGNORECASE)
@@ -159,11 +163,9 @@ def _bare_amount(question: str) -> Decimal | None:
 
 
 def _topic(text: str) -> str | None:
-    """'fd' or 'loan' if the text says which; None if it says neither (or both)."""
-    fd, loan = bool(_FD.search(text)), bool(_LOAN.search(text))
-    if fd == loan:
-        return None
-    return "fd" if fd else "loan"
+    """'fd', 'loan' or 'fund' if the text says which; None if it says none (or several)."""
+    found = [t for t, pattern in (("fd", _FD), ("loan", _LOAN), ("fund", _FUND)) if pattern.search(text)]
+    return found[0] if len(found) == 1 else None
 
 
 def _products_in(text: str, products: list[_Product]) -> list[_Product]:

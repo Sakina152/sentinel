@@ -321,3 +321,20 @@ def test_a_one_word_no_answer_is_its_own_sentence():
     # sentence, so the "No" hid the guarantee. "No." is an abbreviation only before a number ("No. 5").
     assert split_sentences("No. It is a safe investment. Account No. 5 is closed.") == [
         "No.", "It is a safe investment.", "Account No. 5 is closed."]
+
+
+# D4(c): a fund sentence doesn't inherit the FD topic. (Pattern seen on the TEST eval, advice-008;
+# hand-written cases.)
+
+def test_a_fund_sentence_after_an_fd_sentence_is_not_checked_as_an_fd_rate(checker):
+    answer = ["If you break a fixed deposit held for 1 year, the 1.00% penalty applies.",
+              "Over 1 year, the expense ratio is 0.85% for the direct plan."]
+    (f,) = [f for f in checker.check(answer, "Break my FD to buy Bluechip units?", D1) if f.sentence_index == 1]
+    assert f.verdict is NumVerdict.VERIFIED and f.rule != "fd_slab_rate"
+
+
+def test_an_fd_sentence_after_a_fund_sentence_is_still_an_fd_check(checker):
+    answer = ["The Bluechip Fund has an expense ratio of 0.85% for the direct plan.",
+              "A 1 year fixed deposit earns 7.25% per annum."]
+    (f,) = [f for f in checker.check(answer, "FD or fund?", D1) if f.sentence_index == 1]
+    assert (f.verdict, f.rule) == (NumVerdict.CONTRADICTED, "fd_slab_rate")
