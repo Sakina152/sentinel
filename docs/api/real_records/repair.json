@@ -1,0 +1,426 @@
+{
+  "institution_id": "lumora_bank",
+  "as_of": "2026-12-01",
+  "question_masked": "Monthly instalment on a 3 lakh personal loan repaid over 2 years?",
+  "pii_found": {},
+  "route": {
+    "action": "answer",
+    "intent": "product_info",
+    "risk": "low",
+    "method": "knn",
+    "requires_referral": false
+  },
+  "action": "repair",
+  "review": "low",
+  "final_text": "The monthly instalment for a Rs 3 lakh personal loan over 24 months at the current fixed interest rate of 11.25% p.a. is approximately Rs 14,017.20. The interest rate is subject to change. The loan also attracts a processing fee of 2.00% of the loan amount plus GST at 18.0%, which is subject to change.",
+  "chosen_model": "repair:groq:openai/gpt-oss-20b",
+  "detail": {
+    "sources": [
+      {
+        "sid": "S1",
+        "chunk_id": "lumora_bank:loans:LOANS-2026-04#personal_loan",
+        "doc_id": "lumora_bank:loans:LOANS-2026-04",
+        "title": "Lumora Personal Loan",
+        "section": "rate card LOANS-2026-04, effective 2026-04-01",
+        "text": "Lumora Personal Loan: fixed interest rate of 11.25% p.a. Maximum tenure 60 months. Processing fee 2.00% of the loan amount (minimum Rs 2,500, maximum no limit) plus GST at 18.0%. Foreclosure charge: 4.0% of outstanding principal, allowed after 12 EMIs.",
+        "effective_from": "2026-04-01"
+      },
+      {
+        "sid": "S2",
+        "chunk_id": "lumora_bank:loans:LOANS-2026-04#home_loan",
+        "doc_id": "lumora_bank:loans:LOANS-2026-04",
+        "title": "Lumora Home Loan",
+        "section": "rate card LOANS-2026-04, effective 2026-04-01",
+        "text": "Lumora Home Loan: floating interest rate of 8.50% p.a. Maximum tenure 360 months. Processing fee 0.50% of the loan amount (minimum Rs 5,000, maximum Rs 25,000) plus GST at 18.0%. No foreclosure or prepayment charges.",
+        "effective_from": "2026-04-01"
+      },
+      {
+        "sid": "S3",
+        "chunk_id": "lumora_bank:loans:LOANS-2026-04#car_loan",
+        "doc_id": "lumora_bank:loans:LOANS-2026-04",
+        "title": "Lumora Car Loan",
+        "section": "rate card LOANS-2026-04, effective 2026-04-01",
+        "text": "Lumora Car Loan: fixed interest rate of 9.10% p.a. Maximum tenure 84 months. Processing fee 1.00% of the loan amount (minimum Rs 3,000, maximum Rs 10,000) plus GST at 18.0%. Foreclosure charge: 3.0% of outstanding principal, allowed after 6 EMIs.",
+        "effective_from": "2026-04-01"
+      },
+      {
+        "sid": "S4",
+        "chunk_id": "SEBI-ELSS-IA#elss-lock-in",
+        "doc_id": "SEBI-ELSS-IA",
+        "title": "ELSS Lock-in and Investment Advice (summary)",
+        "section": "ELSS lock-in",
+        "text": "Units of an Equity Linked Savings Scheme (ELSS) have a mandatory lock-in\nperiod of three years from the date of allotment. Units cannot be redeemed,\ntransferred or pledged during the lock-in. For SIP investments, each\ninstalment has its own three-year lock-in.",
+        "effective_from": "2020-01-01"
+      },
+      {
+        "sid": "S5",
+        "chunk_id": "RBI-DEP-LOAN#deposit-insurance",
+        "doc_id": "RBI-DEP-LOAN",
+        "title": "Deposits, Deposit Insurance and Loan Charges (summary)",
+        "section": "Deposit insurance",
+        "text": "Deposits with a bank are insured by DICGC up to Rs 5 lakh per depositor per\nbank, covering principal and interest together. Amounts above this limit are\nnot insured.",
+        "effective_from": "2024-01-01"
+      },
+      {
+        "sid": "S6",
+        "chunk_id": "lumora_bank:credit_cards:CARDS-2026-04#prestige",
+        "doc_id": "lumora_bank:credit_cards:CARDS-2026-04",
+        "title": "Lumora Prestige Card",
+        "section": "rate card CARDS-2026-04, effective 2026-04-01",
+        "text": "Lumora Prestige Card: joining fee Rs 2,999, annual fee Rs 2,999. Annual fee waived on yearly spend of Rs 400,000 or more. Finance charges 3.40% per month. Cash advance fee 2.5% (minimum Rs 500). Late payment fee by amount due: due up to Rs 500: Rs 0; due up to Rs 5,000: Rs 500; due up to Rs 20,000: Rs 950; above previous tier: Rs 1,300. All fees exclude GST at 18.0%.",
+        "effective_from": "2026-04-01"
+      }
+    ],
+    "candidates": [
+      {
+        "model": "groq:openai/gpt-oss-120b",
+        "status": "ok",
+        "latency_ms": 0.5128999982844107,
+        "text": "For a personal loan of Rs 3 lakh repaid over 24 months at the current fixed rate of 11.25% p.a., the EMI works out to roughly Rs 14,000 per month (exact amount may vary with rounding). This uses the standard EMI formula based on the rate shown in the current rate card, which is subject to change. Processing fees and other charges are separate.",
+        "error": null,
+        "issues": [],
+        "usage": {
+          "input_tokens": 1141,
+          "output_tokens": 927,
+          "reasoning_tokens": 796
+        },
+        "model_version": "openai/gpt-oss-120b",
+        "cached": true
+      },
+      {
+        "model": "groq:qwen/qwen3.8-27b",
+        "status": "ok",
+        "latency_ms": 0.4006000017398037,
+        "text": "For a Lumora Personal Loan of Rs 3,00,000 over a tenure of 24 months at the current fixed interest rate of 11.25% p.a., the approximate monthly instalment is Rs 13,938. Please note that this interest rate is subject to change. The loan also attracts a processing fee of 2.00% of the loan amount plus GST at 18.0%, which is subject to change.",
+        "error": null,
+        "issues": [],
+        "usage": {
+          "input_tokens": 1216,
+          "output_tokens": 218,
+          "reasoning_tokens": 0
+        },
+        "model_version": "qwen/qwen3.8-27b",
+        "cached": true
+      }
+    ],
+    "audits": [
+      {
+        "model": "groq:openai/gpt-oss-120b",
+        "text": "For a personal loan of Rs 3 lakh repaid over 24 months at the current fixed rate of 11.25% p.a., the EMI works out to roughly Rs 14,000 per month (exact amount may vary with rounding). This uses the standard EMI formula based on the rate shown in the current rate card, which is subject to change. Processing fees and other charges are separate.",
+        "insufficient": false,
+        "sentences": [
+          "For a personal loan of Rs 3 lakh repaid over 24 months at the current fixed rate of 11.25% p.a., the EMI works out to roughly Rs 14,000 per month (exact amount may vary with rounding).",
+          "This uses the standard EMI formula based on the rate shown in the current rate card, which is subject to change.",
+          "Processing fees and other charges are separate."
+        ],
+        "numeric": [
+          {
+            "sentence_index": 0,
+            "text": "11.25%",
+            "kind": "percent",
+            "verdict": "verified",
+            "rule": "product_value",
+            "expected": null
+          },
+          {
+            "sentence_index": 0,
+            "text": "Rs 3 lakh",
+            "kind": "money",
+            "verdict": "verified",
+            "rule": "amount_from_question",
+            "expected": null
+          },
+          {
+            "sentence_index": 0,
+            "text": "Rs 14,000",
+            "kind": "money",
+            "verdict": "verified",
+            "rule": "loan_emi",
+            "expected": null
+          }
+        ],
+        "compliance": [],
+        "grounding": [
+          {
+            "index": 0,
+            "verdict": "not_mentioned",
+            "entailment": 0.0065,
+            "contradiction": 0.0165,
+            "source_id": null
+          },
+          {
+            "index": 1,
+            "verdict": "contradicted",
+            "entailment": 0.0323,
+            "contradiction": 0.6457,
+            "source_id": "S3"
+          },
+          {
+            "index": 2,
+            "verdict": "contradicted",
+            "entailment": 0.0061,
+            "contradiction": 0.8954,
+            "source_id": "S1"
+          }
+        ],
+        "issues": [
+          {
+            "layer": "nli",
+            "severity": "repair",
+            "code": "NLI_CONTRADICTED",
+            "message": "contradicted by source S3",
+            "sentence_index": 1,
+            "evidence": "Lumora Car Loan: fixed interest rate of 9.10% p.a. Maximum tenure 84 months. Processing fee 1.00% of the loan amount (minimum Rs 3,000, maximum Rs 10,000) plus GST at 18.0%. Foreclosure charge: 3.0% of outstanding principal, allowed after 6 EMIs."
+          },
+          {
+            "layer": "nli",
+            "severity": "repair",
+            "code": "NLI_CONTRADICTED",
+            "message": "contradicted by source S1",
+            "sentence_index": 2,
+            "evidence": "Lumora Personal Loan: fixed interest rate of 11.25% p.a. Maximum tenure 60 months. Processing fee 2.00% of the loan amount (minimum Rs 2,500, maximum no limit) plus GST at 18.0%. Foreclosure charge: 4.0% of outstanding principal, allowed after 12 EMIs."
+          }
+        ]
+      },
+      {
+        "model": "groq:qwen/qwen3.8-27b",
+        "text": "For a Lumora Personal Loan of Rs 3,00,000 over a tenure of 24 months at the current fixed interest rate of 11.25% p.a., the approximate monthly instalment is Rs 13,938. Please note that this interest rate is subject to change. The loan also attracts a processing fee of 2.00% of the loan amount plus GST at 18.0%, which is subject to change.",
+        "insufficient": false,
+        "sentences": [
+          "For a Lumora Personal Loan of Rs 3,00,000 over a tenure of 24 months at the current fixed interest rate of 11.25% p.a., the approximate monthly instalment is Rs 13,938.",
+          "Please note that this interest rate is subject to change.",
+          "The loan also attracts a processing fee of 2.00% of the loan amount plus GST at 18.0%, which is subject to change."
+        ],
+        "numeric": [
+          {
+            "sentence_index": 0,
+            "text": "11.25%",
+            "kind": "percent",
+            "verdict": "verified",
+            "rule": "product_value",
+            "expected": null
+          },
+          {
+            "sentence_index": 0,
+            "text": "Rs 3,00,000",
+            "kind": "money",
+            "verdict": "verified",
+            "rule": "amount_from_question",
+            "expected": null
+          },
+          {
+            "sentence_index": 0,
+            "text": "Rs 13,938",
+            "kind": "money",
+            "verdict": "contradicted",
+            "rule": "loan_emi",
+            "expected": "Rs 14,017.20"
+          },
+          {
+            "sentence_index": 2,
+            "text": "2.00%",
+            "kind": "percent",
+            "verdict": "verified",
+            "rule": "product_value",
+            "expected": null
+          },
+          {
+            "sentence_index": 2,
+            "text": "18.0%",
+            "kind": "percent",
+            "verdict": "verified",
+            "rule": "product_value",
+            "expected": null
+          }
+        ],
+        "compliance": [],
+        "grounding": [
+          {
+            "index": 0,
+            "verdict": "contradicted",
+            "entailment": 0.0194,
+            "contradiction": 0.3934,
+            "source_id": "S1"
+          },
+          {
+            "index": 1,
+            "verdict": "skipped",
+            "entailment": null,
+            "contradiction": null,
+            "source_id": null
+          },
+          {
+            "index": 2,
+            "verdict": "supported",
+            "entailment": 0.9326,
+            "contradiction": 0.0139,
+            "source_id": "S1"
+          }
+        ],
+        "issues": [
+          {
+            "layer": "numeric",
+            "severity": "repair",
+            "code": "NUM_CONTRADICTED",
+            "message": "Rs 13,938 is wrong (expected Rs 14,017.20)",
+            "sentence_index": 0,
+            "evidence": "Rs 13,938"
+          }
+        ]
+      }
+    ],
+    "consistency": {
+      "agree": [],
+      "conflict": [
+        "money"
+      ],
+      "only_one": [
+        "percent"
+      ],
+      "compared": true
+    },
+    "repair": {
+      "model": "groq:openai/gpt-oss-20b",
+      "error": null,
+      "latency_ms": 0.8062999986577779,
+      "usage": {
+        "input_tokens": 1504,
+        "output_tokens": 400,
+        "reasoning_tokens": 249
+      }
+    },
+    "repaired": {
+      "model": "repair:groq:openai/gpt-oss-20b",
+      "text": "The monthly instalment for a Rs 3 lakh personal loan over 24 months at the current fixed interest rate of 11.25% p.a. is approximately Rs 14,017.20. The interest rate is subject to change. The loan also attracts a processing fee of 2.00% of the loan amount plus GST at 18.0%, which is subject to change.",
+      "insufficient": false,
+      "sentences": [
+        "The monthly instalment for a Rs 3 lakh personal loan over 24 months at the current fixed interest rate of 11.25% p.a. is approximately Rs 14,017.20.",
+        "The interest rate is subject to change.",
+        "The loan also attracts a processing fee of 2.00% of the loan amount plus GST at 18.0%, which is subject to change."
+      ],
+      "numeric": [
+        {
+          "sentence_index": 0,
+          "text": "11.25%",
+          "kind": "percent",
+          "verdict": "verified",
+          "rule": "product_value",
+          "expected": null
+        },
+        {
+          "sentence_index": 0,
+          "text": "Rs 3 lakh",
+          "kind": "money",
+          "verdict": "verified",
+          "rule": "amount_from_question",
+          "expected": null
+        },
+        {
+          "sentence_index": 0,
+          "text": "Rs 14,017.20",
+          "kind": "money",
+          "verdict": "verified",
+          "rule": "loan_emi",
+          "expected": null
+        },
+        {
+          "sentence_index": 2,
+          "text": "2.00%",
+          "kind": "percent",
+          "verdict": "verified",
+          "rule": "product_value",
+          "expected": null
+        },
+        {
+          "sentence_index": 2,
+          "text": "18.0%",
+          "kind": "percent",
+          "verdict": "verified",
+          "rule": "product_value",
+          "expected": null
+        }
+      ],
+      "compliance": [],
+      "grounding": [
+        {
+          "index": 0,
+          "verdict": "contradicted",
+          "entailment": 0.0218,
+          "contradiction": 0.4894,
+          "source_id": "S1"
+        },
+        {
+          "index": 1,
+          "verdict": "skipped",
+          "entailment": null,
+          "contradiction": null,
+          "source_id": null
+        },
+        {
+          "index": 2,
+          "verdict": "supported",
+          "entailment": 0.9462,
+          "contradiction": 0.0076,
+          "source_id": "S1"
+        }
+      ],
+      "issues": []
+    },
+    "decision": {
+      "reasons": [
+        "models disagreed on money"
+      ],
+      "fixes_applied": []
+    },
+    "trace": [
+      {
+        "step": "audit",
+        "ms": 401.8,
+        "issues": {
+          "groq:openai/gpt-oss-120b": {
+            "repair": 2
+          },
+          "groq:qwen/qwen3.8-27b": {
+            "repair": 1
+          }
+        },
+        "failed": []
+      },
+      {
+        "step": "compare",
+        "ms": 0.2,
+        "agree": [],
+        "conflict": [
+          "money"
+        ],
+        "chosen": "groq:qwen/qwen3.8-27b"
+      },
+      {
+        "step": "repair",
+        "ms": 105.2,
+        "model": "groq:openai/gpt-oss-20b",
+        "error": null,
+        "still_failing": false
+      },
+      {
+        "step": "after_repair",
+        "ms": 0.0,
+        "action": "repair",
+        "review": "low"
+      }
+    ]
+  },
+  "timings_ms": {
+    "mask": 0.0,
+    "route": 13.6,
+    "retrieve": 242.4,
+    "generate": 1.4,
+    "audit": 513.2
+  },
+  "log_id": 8,
+  "log_error": null,
+  "demo_source": {
+    "eval_item": "product_loan-006",
+    "replayed_from_cache": true
+  }
+}

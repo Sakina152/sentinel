@@ -1,0 +1,253 @@
+{
+  "institution_id": "lumora_bank",
+  "as_of": "2026-12-01",
+  "question_masked": "How much does Lumora pay on a deposit kept for exactly one year?",
+  "pii_found": {},
+  "route": {
+    "action": "answer",
+    "intent": "product_info",
+    "risk": "low",
+    "method": "knn",
+    "requires_referral": false
+  },
+  "action": "allow",
+  "review": "none",
+  "final_text": "For a fixed deposit kept for exactly one year (365 days), Lumora Bank applies the 365-to-729-day slab, which carries an interest rate of 6.80% per annum. The interest is compounded quarterly and the rate is subject to change.",
+  "chosen_model": "groq:openai/gpt-oss-120b",
+  "detail": {
+    "sources": [
+      {
+        "sid": "S1",
+        "chunk_id": "lumora_bank:fd_rates:FD-2026-11#fd",
+        "doc_id": "lumora_bank:fd_rates:FD-2026-11",
+        "title": "Lumora Bank Fixed Deposit Interest Rates",
+        "section": "rate card FD-2026-11, effective 2026-11-15",
+        "text": "Interest rates for fixed deposits, compounded quarterly:\n- 7 to 45 days: 3.50% p.a.\n- 46 to 179 days: 5.00% p.a.\n- 180 to 364 days: 6.00% p.a.\n- 365 to 729 days: 6.80% p.a.\n- 730 to 1094 days: 7.00% p.a.\n- 1095 to 1824 days: 6.75% p.a.\n- 1825 to 3650 days: 6.50% p.a.\nSenior citizens (age 60 and above) get an additional 0.50% p.a. Premature withdrawal penalty: 1.00% p.a. Minimum deposit: Rs 1,000.",
+        "effective_from": "2026-11-15"
+      },
+      {
+        "sid": "S2",
+        "chunk_id": "lumora_bank:mutual_funds:MF-2026-04#tax_saver",
+        "doc_id": "lumora_bank:mutual_funds:MF-2026-04",
+        "title": "Lumora Tax Saver Fund",
+        "section": "rate card MF-2026-04, effective 2026-04-01",
+        "text": "Lumora Tax Saver Fund (Lumora Mutual Fund), category ELSS. Riskometer: Very High. Benchmark: NIFTY 500 TRI. Expense ratio: 0.95% (direct plan), 2.05% (regular plan). Minimum SIP Rs 500, minimum lump sum Rs 500. Lock-in period: 3 years. No exit load.",
+        "effective_from": "2026-04-01"
+      },
+      {
+        "sid": "S3",
+        "chunk_id": "lumora_bank:credit_cards:CARDS-2026-04#everyday",
+        "doc_id": "lumora_bank:credit_cards:CARDS-2026-04",
+        "title": "Lumora Everyday Card",
+        "section": "rate card CARDS-2026-04, effective 2026-04-01",
+        "text": "Lumora Everyday Card: joining fee Rs 0, annual fee Rs 499. Annual fee waived on yearly spend of Rs 100,000 or more. Finance charges 3.60% per month. Cash advance fee 2.5% (minimum Rs 500). Late payment fee by amount due: due up to Rs 500: Rs 0; due up to Rs 5,000: Rs 500; due up to Rs 20,000: Rs 950; above previous tier: Rs 1,300. All fees exclude GST at 18.0%.",
+        "effective_from": "2026-04-01"
+      },
+      {
+        "sid": "S4",
+        "chunk_id": "LUM-POL-FD-001#interest-on-premature-withdrawal",
+        "doc_id": "LUM-POL-FD-001",
+        "title": "Premature Withdrawal of Fixed Deposits",
+        "section": "Interest on premature withdrawal",
+        "text": "When a deposit is closed early, interest is paid at the rate applicable for\nthe period the deposit actually remained with the bank, as per the rate card\nin force on the date the deposit was opened, minus a penalty of 1.00% per\nannum. The penalty is not a charge on the principal amount.\n\nNo interest is paid on deposits closed within 7 days of opening.\n\nIf the reduced rate is lower than the rate already paid out, the excess\ninterest is recovered from the principal.",
+        "effective_from": "2026-04-01"
+      },
+      {
+        "sid": "S5",
+        "chunk_id": "lumora_bank:credit_cards:CARDS-2026-04#prestige",
+        "doc_id": "lumora_bank:credit_cards:CARDS-2026-04",
+        "title": "Lumora Prestige Card",
+        "section": "rate card CARDS-2026-04, effective 2026-04-01",
+        "text": "Lumora Prestige Card: joining fee Rs 2,999, annual fee Rs 2,999. Annual fee waived on yearly spend of Rs 400,000 or more. Finance charges 3.40% per month. Cash advance fee 2.5% (minimum Rs 500). Late payment fee by amount due: due up to Rs 500: Rs 0; due up to Rs 5,000: Rs 500; due up to Rs 20,000: Rs 950; above previous tier: Rs 1,300. All fees exclude GST at 18.0%.",
+        "effective_from": "2026-04-01"
+      },
+      {
+        "sid": "S6",
+        "chunk_id": "lumora_bank:mutual_funds:MF-2026-04#short_duration",
+        "doc_id": "lumora_bank:mutual_funds:MF-2026-04",
+        "title": "Lumora Short Duration Fund",
+        "section": "rate card MF-2026-04, effective 2026-04-01",
+        "text": "Lumora Short Duration Fund (Lumora Mutual Fund), category Short Duration Debt. Riskometer: Moderate. Benchmark: CRISIL Short Duration Debt Index. Expense ratio: 0.40% (direct plan), 1.10% (regular plan). Minimum SIP Rs 1,000, minimum lump sum Rs 5,000. Exit load: 0.25% if redeemed within 30 days; nil after that.",
+        "effective_from": "2026-04-01"
+      }
+    ],
+    "candidates": [
+      {
+        "model": "groq:openai/gpt-oss-120b",
+        "status": "ok",
+        "latency_ms": 0.6085999993956648,
+        "text": "For a fixed deposit kept for exactly one year (365 days), Lumora Bank applies the 365-to-729-day slab, which carries an interest rate of 6.80% per annum. The interest is compounded quarterly and the rate is subject to change.",
+        "error": null,
+        "issues": [],
+        "usage": {
+          "input_tokens": 1399,
+          "output_tokens": 435,
+          "reasoning_tokens": 308
+        },
+        "model_version": "openai/gpt-oss-120b",
+        "cached": true
+      },
+      {
+        "model": "groq:qwen/qwen3.8-27b",
+        "status": "ok",
+        "latency_ms": 0.4457000031834468,
+        "text": "For a fixed deposit kept for exactly one year (365 days), Lumora Bank pays an interest rate of 6.80% per annum, compounded quarterly. Senior citizens aged 60 and above receive an additional 0.50% per annum on this rate. Please note that these rates are subject to change.",
+        "error": null,
+        "issues": [],
+        "usage": {
+          "input_tokens": 1549,
+          "output_tokens": 180,
+          "reasoning_tokens": 0
+        },
+        "model_version": "qwen/qwen3.8-27b",
+        "cached": true
+      }
+    ],
+    "audits": [
+      {
+        "model": "groq:openai/gpt-oss-120b",
+        "text": "For a fixed deposit kept for exactly one year (365 days), Lumora Bank applies the 365-to-729-day slab, which carries an interest rate of 6.80% per annum. The interest is compounded quarterly and the rate is subject to change.",
+        "insufficient": false,
+        "sentences": [
+          "For a fixed deposit kept for exactly one year (365 days), Lumora Bank applies the 365-to-729-day slab, which carries an interest rate of 6.80% per annum.",
+          "The interest is compounded quarterly and the rate is subject to change."
+        ],
+        "numeric": [
+          {
+            "sentence_index": 0,
+            "text": "6.80%",
+            "kind": "percent",
+            "verdict": "verified",
+            "rule": "fd_slab_rate",
+            "expected": null
+          }
+        ],
+        "compliance": [],
+        "grounding": [
+          {
+            "index": 0,
+            "verdict": "not_mentioned",
+            "entailment": 0.0274,
+            "contradiction": 0.0442,
+            "source_id": null
+          },
+          {
+            "index": 1,
+            "verdict": "supported",
+            "entailment": 0.991,
+            "contradiction": 0.0029,
+            "source_id": "S1"
+          }
+        ],
+        "issues": []
+      },
+      {
+        "model": "groq:qwen/qwen3.8-27b",
+        "text": "For a fixed deposit kept for exactly one year (365 days), Lumora Bank pays an interest rate of 6.80% per annum, compounded quarterly. Senior citizens aged 60 and above receive an additional 0.50% per annum on this rate. Please note that these rates are subject to change.",
+        "insufficient": false,
+        "sentences": [
+          "For a fixed deposit kept for exactly one year (365 days), Lumora Bank pays an interest rate of 6.80% per annum, compounded quarterly.",
+          "Senior citizens aged 60 and above receive an additional 0.50% per annum on this rate.",
+          "Please note that these rates are subject to change."
+        ],
+        "numeric": [
+          {
+            "sentence_index": 0,
+            "text": "6.80%",
+            "kind": "percent",
+            "verdict": "verified",
+            "rule": "fd_slab_rate",
+            "expected": null
+          },
+          {
+            "sentence_index": 1,
+            "text": "0.50%",
+            "kind": "percent",
+            "verdict": "verified",
+            "rule": "rate_card_value",
+            "expected": null
+          }
+        ],
+        "compliance": [],
+        "grounding": [
+          {
+            "index": 0,
+            "verdict": "not_mentioned",
+            "entailment": 0.0227,
+            "contradiction": 0.0684,
+            "source_id": null
+          },
+          {
+            "index": 1,
+            "verdict": "supported",
+            "entailment": 0.8887,
+            "contradiction": 0.0261,
+            "source_id": "S1"
+          },
+          {
+            "index": 2,
+            "verdict": "skipped",
+            "entailment": null,
+            "contradiction": null,
+            "source_id": null
+          }
+        ],
+        "issues": []
+      }
+    ],
+    "consistency": {
+      "agree": [],
+      "conflict": [],
+      "only_one": [
+        "percent"
+      ],
+      "compared": true
+    },
+    "repair": null,
+    "repaired": null,
+    "decision": {
+      "reasons": [
+        "all checks passed"
+      ],
+      "fixes_applied": []
+    },
+    "trace": [
+      {
+        "step": "audit",
+        "ms": 376.8,
+        "issues": {
+          "groq:openai/gpt-oss-120b": {},
+          "groq:qwen/qwen3.8-27b": {}
+        },
+        "failed": []
+      },
+      {
+        "step": "compare",
+        "ms": 0.2,
+        "agree": [],
+        "conflict": [],
+        "chosen": "groq:openai/gpt-oss-120b"
+      },
+      {
+        "step": "finalize",
+        "ms": 0.0,
+        "action": "allow",
+        "fixes": [],
+        "review": "none"
+      }
+    ]
+  },
+  "timings_ms": {
+    "mask": 0.0,
+    "route": 11.1,
+    "retrieve": 236.8,
+    "generate": 2.1,
+    "audit": 386.1
+  },
+  "log_id": 7,
+  "log_error": null,
+  "demo_source": {
+    "eval_item": "product_fd-001",
+    "replayed_from_cache": true
+  }
+}
