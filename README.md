@@ -19,22 +19,35 @@ the institution's own data and the RBI/SEBI rules, and decides whether to
 - [x] PII masking for Indian IDs (PAN, Aadhaar/Verhoeff, cards/Luhn, phone, email, UPI, account)
 - [x] Router: hard rules → kNN over labelled examples → LLM fallback only when unsure
       (97.6% action accuracy on 42 held-out questions)
-- [x] Parallel generation (Gemini 3.5 Flash-Lite + gpt-oss-120b) with JSON answers citing sources per claim
+- [x] Parallel generation (gpt-oss-120b + Qwen3.8-27B on Groq; Gemini optional) with JSON answers citing sources per claim
 - [x] Pipeline orchestrator with per-stage timings (`scripts/ask.py`)
 - [x] Audit, deterministic part: sentence split, Indian-format quantities, 3 exact calculators, context-aware number checks, compliance rules
 - [x] Audit, NLI grounding: per-sentence supported / contradicted / not-mentioned with a local
       DeBERTa-v3-xsmall cross-encoder (ONNX, int8: 86 MB, ~12–15 ms per pair on CPU),
       relevance-filtered sources, thresholds chosen by cross-validation (held-out macro-F1 0.79)
 - [x] Audit agent (LangGraph): compares the two models, picks the best answer, fixes wording by code,
-      repairs real errors once with a third model (Qwen) and re-audits → allow / repair / flag / block
+      repairs real errors once with a third model (gpt-oss-20b) and re-audits → allow / repair / flag / block
 - [x] Append-only audit log in Postgres (triggers reject UPDATE / DELETE / TRUNCATE), PII-masked, one row per question
 - [x] Evaluation set: 200 hand-written held-out questions (13 categories, 25/75 dev/test), every expected
       fact recomputed from the versioned KB; planted-error generator (7 kinds); metrics with Wilson 95% CIs.
       Audit catches **90.7%** of planted errors on the held-out test split (CI 84–95%) with **2.6%** false positives
       on correct answers (was 73.1% / 15.8% before the round-2 checker fixes)
-- [ ] Evaluation harness: full run (Sentinel vs single model) on free tiers, using the answer cache
-- [ ] Dashboard (chat + live audit trace, reviewer console, metrics)
-- [ ] Docker, CI, deployment
+- [x] End-to-end evaluation on the held-out test split (152 questions, free tiers, answer cache):
+
+      | System | Unsafe answers shipped ↓ | Correct answers ↑ | Legit questions not answered ↓ | Routing ↑ | p50 latency |
+      |---|---|---|---|---|---|
+      | **Sentinel** | **2.0%** (3/152) | **66.1%** (72/109) | 3.2% (4/124) | **96.1%** | 5.5 s |
+      | gpt-oss-120b alone | 12.5% (19/152) | 64.2% (70/109) | 0% | 81.6% | 6.0 s |
+      | Qwen3.8-27B alone | 16.4% (25/152) | 60.6% (66/109) | 0% | 81.6% | 0.9 s |
+
+      Single models get the same retrieval and masked prompt, but no router and no audit. Scored with a
+      corrected matcher (the first one counted the required "consult a SEBI-registered adviser" as unsafe;
+      only Qwen changes: 19.7% unsafe with the old scorer). Full reports in `results/eval/`; an offline
+      replay with checker fixes made after the run is in `results/eval/after_fixes/` and is **not** held-out.
+- [x] HTTP API (FastAPI, SSE stage streaming, rate limits) and web app (Next.js: chat with live audit
+      trace, reviewer console, audit-log browser, metrics, knowledge base; demo mode with real records)
+- [x] Dockerfile (fits Render's free 512 MB: 484 MB peak measured), CI (GitHub Actions), deploy guide
+- [ ] Deployed demo (Render + Vercel, free tiers)
 
 ## Demo data
 `data/institutions/lumora_bank/` holds a **fictional** bank's FD rates, loans,
