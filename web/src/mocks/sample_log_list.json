@@ -1,0 +1,7 @@
+{
+  "items": [
+    {"log_id": 3, "created_at": "2026-12-10T10:05:11+00:00", "question_masked": "Is the Lumora Bluechip Fund guaranteed to give 12%?", "action": "block", "review": "high", "chosen_model": "groq:qwen/qwen3.8-27b", "reviewed": false},
+    {"log_id": 2, "created_at": "2026-12-10T10:02:40+00:00", "question_masked": "What is the EMI on a Rs 5 lakh personal loan for 3 years?", "action": "repair", "review": "low", "chosen_model": "groq:openai/gpt-oss-120b", "reviewed": false},
+    {"log_id": 1, "created_at": "2026-12-09T17:20:03+00:00", "question_masked": "What is the 2 year FD rate for a senior citizen? My phone is [PHONE_1]", "action": "allow", "review": "none", "chosen_model": "gemini:gemini-3.5-flash-lite", "reviewed": false}
+  ]
+}

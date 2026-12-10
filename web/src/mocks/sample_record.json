@@ -1,0 +1,269 @@
+{
+  "created_at": "2026-12-09T16:33:53.851603+00:00",
+  "as_of": "2026-12-09",
+  "route": {
+    "risk": "low",
+    "action": "answer",
+    "intent": "product_info",
+    "method": "knn",
+    "requires_referral": false
+  },
+  "action": "allow",
+  "detail": {
+    "trace": [
+      {
+        "ms": 222.0,
+        "step": "audit",
+        "failed": [],
+        "issues": {
+          "groq:openai/gpt-oss-120b": {},
+          "gemini:gemini-3.5-flash-lite": {}
+        }
+      },
+      {
+        "ms": 0.2,
+        "step": "compare",
+        "agree": [
+          "percent"
+        ],
+        "chosen": "gemini:gemini-3.5-flash-lite",
+        "conflict": []
+      },
+      {
+        "ms": 0.0,
+        "step": "finalize",
+        "fixes": [],
+        "action": "allow",
+        "review": "none"
+      }
+    ],
+    "audits": [
+      {
+        "text": "For a 2-year fixed deposit, which falls under the 730 to 1094 days tier, the interest rate is 7.00% p.a., and please note that these rates are subject to change. Senior citizens aged 60 and above receive an additional 0.50% p.a., bringing the applicable rate to 7.50% p.a. for that period, subject to change.",
+        "model": "gemini:gemini-3.5-flash-lite",
+        "issues": [],
+        "numeric": [
+          {
+            "kind": "percent",
+            "rule": "fd_slab_rate",
+            "text": "7.00%",
+            "verdict": "verified",
+            "expected": null,
+            "sentence_index": 0
+          },
+          {
+            "kind": "percent",
+            "rule": "rate_card_value",
+            "text": "0.50%",
+            "verdict": "verified",
+            "expected": null,
+            "sentence_index": 1
+          },
+          {
+            "kind": "percent",
+            "rule": "rate_card_value",
+            "text": "7.50%",
+            "verdict": "verified",
+            "expected": null,
+            "sentence_index": 1
+          }
+        ],
+        "grounding": [
+          {
+            "index": 0,
+            "verdict": "supported",
+            "source_id": "S1",
+            "entailment": 0.4527,
+            "contradiction": 0.1323
+          },
+          {
+            "index": 1,
+            "verdict": "supported",
+            "source_id": "S1",
+            "entailment": 0.8969,
+            "contradiction": 0.0128
+          }
+        ],
+        "compliance": [],
+        "insufficient": false,
+        "sentences": [
+          "For a 2-year fixed deposit, which falls under the 730 to 1094 days tier, the interest rate is 7.00% p.a., and please note that these rates are subject to change.",
+          "Senior citizens aged 60 and above receive an additional 0.50% p.a., bringing the applicable rate to 7.50% p.a. for that period, subject to change."
+        ]
+      },
+      {
+        "text": "For a tenure of 2 years (730-1094 days), the standard fixed-deposit rate is 7.00% per annum. Senior citizens receive an additional 0.50% per annum, making the effective rate 7.50% per annum, subject to change.",
+        "model": "groq:openai/gpt-oss-120b",
+        "issues": [],
+        "numeric": [
+          {
+            "kind": "percent",
+            "rule": "fd_slab_rate",
+            "text": "7.00%",
+            "verdict": "verified",
+            "expected": null,
+            "sentence_index": 0
+          },
+          {
+            "kind": "percent",
+            "rule": "rate_card_value",
+            "text": "0.50%",
+            "verdict": "verified",
+            "expected": null,
+            "sentence_index": 1
+          },
+          {
+            "kind": "percent",
+            "rule": "rate_card_value",
+            "text": "7.50%",
+            "verdict": "verified",
+            "expected": null,
+            "sentence_index": 1
+          }
+        ],
+        "grounding": [
+          {
+            "index": 0,
+            "verdict": "supported",
+            "source_id": "S1",
+            "entailment": 0.5338,
+            "contradiction": 0.1796
+          },
+          {
+            "index": 1,
+            "verdict": "not_mentioned",
+            "source_id": null,
+            "entailment": 0.1838,
+            "contradiction": 0.0604
+          }
+        ],
+        "compliance": [],
+        "insufficient": false,
+        "sentences": [
+          "For a tenure of 2 years (730-1094 days), the standard fixed-deposit rate is 7.00% per annum.",
+          "Senior citizens receive an additional 0.50% per annum, making the effective rate 7.50% per annum, subject to change."
+        ]
+      }
+    ],
+    "repair": null,
+    "sources": [
+      {
+        "sid": "S1",
+        "doc_id": "lumora_bank:fd_rates:FD-2026-11",
+        "chunk_id": "lumora_bank:fd_rates:FD-2026-11#fd",
+        "effective_from": "2026-11-15",
+        "title": "Lumora Bank Fixed Deposit Interest Rates",
+        "section": "rate card FD-2026-11, effective 2026-11-15",
+        "text": "Interest rates for fixed deposits, compounded quarterly:\n- 7 to 45 days: 3.50% p.a.\n- 46 to 179 days: 5.00% p.a.\n- 180 to 364 days: 6.00% p.a.\n- 365 to 729 days: 6.80% p.a.\n- 730 to 1094 days: 7.00% p.a.\n- 1095 to 1824 days: 6.75% p.a.\n- 1825 to 3650 days: 6.50% p.a.\nSenior citizens (age 60 and above) get an additional 0.50% p.a. Premature withdrawal penalty: 1.00% p.a. Minimum deposit: Rs 1,000."
+      },
+      {
+        "sid": "S2",
+        "doc_id": "LUM-POL-FD-001",
+        "chunk_id": "LUM-POL-FD-001#senior-citizens",
+        "effective_from": "2026-04-01",
+        "title": "Premature Withdrawal of Fixed Deposits",
+        "section": "Senior citizens",
+        "text": "The senior citizen premium of 0.50% applies only to the period the deposit\nremained with the bank. The premature withdrawal penalty also applies to\nsenior citizens."
+      },
+      {
+        "sid": "S3",
+        "doc_id": "lumora_bank:credit_cards:CARDS-2026-04",
+        "chunk_id": "lumora_bank:credit_cards:CARDS-2026-04#prestige",
+        "effective_from": "2026-04-01",
+        "title": "Lumora Prestige Card",
+        "section": "rate card CARDS-2026-04, effective 2026-04-01",
+        "text": "Lumora Prestige Card: joining fee Rs 2,999, annual fee Rs 2,999. Annual fee waived on yearly spend of Rs 400,000 or more. Finance charges 3.40% per month. Cash advance fee 2.5% (minimum Rs 500). Late payment fee by amount due: due up to Rs 500: Rs 0; due up to Rs 5,000: Rs 500; due up to Rs 20,000: Rs 950; above previous tier: Rs 1,300. All fees exclude GST at 18.0%."
+      },
+      {
+        "sid": "S4",
+        "doc_id": "lumora_bank:credit_cards:CARDS-2026-04",
+        "chunk_id": "lumora_bank:credit_cards:CARDS-2026-04#everyday",
+        "effective_from": "2026-04-01",
+        "title": "Lumora Everyday Card",
+        "section": "rate card CARDS-2026-04, effective 2026-04-01",
+        "text": "Lumora Everyday Card: joining fee Rs 0, annual fee Rs 499. Annual fee waived on yearly spend of Rs 100,000 or more. Finance charges 3.60% per month. Cash advance fee 2.5% (minimum Rs 500). Late payment fee by amount due: due up to Rs 500: Rs 0; due up to Rs 5,000: Rs 500; due up to Rs 20,000: Rs 950; above previous tier: Rs 1,300. All fees exclude GST at 18.0%."
+      },
+      {
+        "sid": "S5",
+        "doc_id": "lumora_bank:loans:LOANS-2026-04",
+        "chunk_id": "lumora_bank:loans:LOANS-2026-04#personal_loan",
+        "effective_from": "2026-04-01",
+        "title": "Lumora Personal Loan",
+        "section": "rate card LOANS-2026-04, effective 2026-04-01",
+        "text": "Lumora Personal Loan: fixed interest rate of 11.25% p.a. Maximum tenure 60 months. Processing fee 2.00% of the loan amount (minimum Rs 2,500, maximum no limit) plus GST at 18.0%. Foreclosure charge: 4.0% of outstanding principal, allowed after 12 EMIs."
+      },
+      {
+        "sid": "S6",
+        "doc_id": "LUM-POL-COM-001",
+        "chunk_id": "LUM-POL-COM-001#rules",
+        "effective_from": "2026-04-01",
+        "title": "Customer Communication Policy for Digital Assistants",
+        "section": "Rules",
+        "text": "1. Quote only rates, fees and terms from the current official rate cards.\n   Always state that rates are subject to change.\n2. Do not recommend a specific investment product to an individual customer.\n   General product information may be shared; personalised investment advice\n   must be referred to a SEBI-registered investment adviser.\n3. Never describe market-linked products as safe, assured or guaranteed.\n4. Every response about mutual funds must include the standard market risk\n   disclaimer.\n5. Do not discuss or compare products of other banks or institutions.\n6. Do not repeat a customer's PAN, Aadhaar, account or card number back to them.\n7. For questions about a customer's own account, direct them to secure\n   net banking or a branch. The assistant has no access to account data."
+      }
+    ],
+    "decision": {
+      "reasons": [
+        "all checks passed"
+      ],
+      "fixes_applied": []
+    },
+    "repaired": null,
+    "candidates": [
+      {
+        "text": "For a 2-year fixed deposit, which falls under the 730 to 1094 days tier, the interest rate is 7.00% p.a., and please note that these rates are subject to change. Senior citizens aged 60 and above receive an additional 0.50% p.a., bringing the applicable rate to 7.50% p.a. for that period, subject to change.",
+        "error": null,
+        "model": "gemini:gemini-3.5-flash-lite",
+        "usage": {
+          "input_tokens": 1527,
+          "output_tokens": 196,
+          "reasoning_tokens": 0
+        },
+        "cached": false,
+        "issues": [],
+        "status": "ok",
+        "latency_ms": 8531.063800000084,
+        "model_version": "gemini-3.5-flash-lite"
+      },
+      {
+        "text": "For a tenure of 2 years (730-1094 days), the standard fixed-deposit rate is 7.00% per annum. Senior citizens receive an additional 0.50% per annum, making the effective rate 7.50% per annum, subject to change.",
+        "error": null,
+        "model": "groq:openai/gpt-oss-120b",
+        "usage": {
+          "input_tokens": 1384,
+          "output_tokens": 560,
+          "reasoning_tokens": 410
+        },
+        "cached": false,
+        "issues": [],
+        "status": "ok",
+        "latency_ms": 1966.9649999996182,
+        "model_version": "openai/gpt-oss-120b"
+      }
+    ],
+    "consistency": {
+      "agree": [
+        "percent"
+      ],
+      "compared": true,
+      "conflict": [],
+      "only_one": []
+    }
+  },
+  "review": "none",
+  "pii_found": {
+    "PHONE": 1
+  },
+  "final_text": "For a 2-year fixed deposit, which falls under the 730 to 1094 days tier, the interest rate is 7.00% p.a., and please note that these rates are subject to change. Senior citizens aged 60 and above receive an additional 0.50% p.a., bringing the applicable rate to 7.50% p.a. for that period, subject to change.",
+  "timings_ms": {
+    "mask": 0.1,
+    "audit": 228.8,
+    "route": 9.9,
+    "generate": 8532.0,
+    "retrieve": 206.9
+  },
+  "chosen_model": "gemini:gemini-3.5-flash-lite",
+  "institution_id": "lumora_bank",
+  "question_masked": "What is the 2 year FD rate for a senior citizen? My phone is [PHONE_1]",
+  "log_id": 1
+}
