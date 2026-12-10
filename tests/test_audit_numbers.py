@@ -338,3 +338,34 @@ def test_an_fd_sentence_after_a_fund_sentence_is_still_an_fd_check(checker):
               "A 1 year fixed deposit earns 7.25% per annum."]
     (f,) = [f for f in checker.check(answer, "FD or fund?", D1) if f.sentence_index == 1]
     assert (f.verdict, f.rule) == (NumVerdict.CONTRADICTED, "fd_slab_rate")
+
+
+# D4(d): a slab range in the sentence only describes a slab; the tenure is the stated one (found on a
+# real non-eval run by the UI session). 2 years = 730 days on D1: 7.00% / 7.50% senior; 365-729: 6.80 / 7.30.
+
+Q_2Y_SENIOR = "2 year FD rate for a senior citizen?"
+
+
+def test_a_rate_for_the_wrong_slab_range_is_contradicted(checker):
+    answer = ["For a senior citizen, a 2-year Fixed Deposit (365 to 729 days) is 6.80% per annum, plus the 0.50% "
+              "senior premium.", "That brings the total to 7.30% per annum."]
+    found = {f.text: f.verdict for f in checker.check(answer, Q_2Y_SENIOR, D1)}
+    assert found["6.80%"] is NumVerdict.CONTRADICTED
+    assert found["7.30%"] is NumVerdict.CONTRADICTED   # follow-up sentence inherits the 2-year tenure
+
+
+def test_the_right_slab_range_is_verified(checker):
+    answer = ["The base rate for a 2-year Fixed Deposit (730 to 1094 days) is 7.00% per annum.",
+              "For a senior citizen that brings the total to 7.50% per annum."]
+    assert all(f.verdict is NumVerdict.VERIFIED for f in checker.check(answer, Q_2Y_SENIOR, D1))
+
+
+def test_a_range_without_any_tenure_uses_the_questions(checker):
+    (f,) = checker.check(["The 365-729 day slab pays 6.80% per annum on a fixed deposit."], "2 year FD rate?", D1)
+    assert f.verdict is NumVerdict.CONTRADICTED
+
+
+def test_a_plain_other_tenure_is_still_checked_on_its_own(checker):
+    # Comparisons stay possible: the sentence's own tenure, not the question's.
+    (f,) = checker.check(["For comparison, a 1 year fixed deposit earns 6.80% per annum."], "2 year FD rate?", D1)
+    assert f.verdict is NumVerdict.VERIFIED

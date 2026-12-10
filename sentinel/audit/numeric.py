@@ -189,6 +189,24 @@ def _scoped(value: Decimal, kind: str, scope: list[_Product], gt: _GroundTruth) 
     return None
 
 
+# "(365 to 729 days)", "the 365-729 day slab": a range describes a slab, it isn't the deposit's tenure.
+_DAY_RANGE = re.compile(r"(\d[\d,]*)\s*(?:-|–|—|to)\s*(\d[\d,]*)\s*days?\b", re.IGNORECASE)
+
+
+def _tenure_days(sentence: str, days: list[int], q_days: list[int]) -> list[int]:
+    """The tenure an FD rate in this sentence must fit.
+
+    A slab range only says which slab the model thinks applies (UI session, real run: "a 2-year
+    FD (365 to 729 days) is 6.80%"), so its numbers are dropped; what's left is the stated tenure,
+    or the question's tenure when only a range was given. A plain tenure ("a 1 year FD earns
+    6.80%") is still checked on its own, so comparisons work.
+    """
+    in_ranges = {int(n.replace(",", "")) for m in _DAY_RANGE.finditer(sentence) for n in m.groups()}
+    if not in_ranges:
+        return days
+    return [d for d in days if d not in in_ranges] or q_days
+
+
 def _is_difference(value: Decimal, products: list[_Product]) -> bool:
     """Is value the gap between two values of named products of the same kind?"""
     for a in products:
@@ -245,6 +263,7 @@ class NumericChecker:
         # Same carry for products: "The Lumora Car Loan ... It currently costs 9.10%."
         scope = _products_in(question, gt.products)
         seen = list(scope)  # every product named so far, for "costs Rs 2,500 more than"
+        tenure: list[int] = []  # the last FD tenure stated, for follow-up sentences
         for idx, sentence in enumerate(sentences):
             topic = _topic(sentence) or topic
             named = _products_in(sentence, gt.products)
@@ -252,10 +271,15 @@ class NumericChecker:
             seen += [p for p in named if p not in seen]
             qs = find_quantities(sentence)
             days = [int(q.value) for q in of_kind(qs, "days")]
+            slab_days = _tenure_days(sentence, days, q_days)
+            if slab_days:
+                tenure = slab_days
+            elif topic == "fd":
+                slab_days = tenure  # "That brings the total to 7.30%." keeps the tenure just stated
             percents = of_kind(qs, "percent")
             seniors = _slab_seniors(sentence, percents, gt, senior_options, known_senior)
             for q in percents:
-                findings.append(self._check_percent(idx, q, sentence, days, gt, seniors, topic, scope))
+                findings.append(self._check_percent(idx, q, sentence, slab_days, gt, seniors, topic, scope))
             for q in of_kind(qs, "money"):
                 if _COMPARE.search(sentence) and _is_difference(q.value, seen):
                     findings.append(NumericFinding(idx, q.text, "money", NumVerdict.VERIFIED, "product_difference"))
