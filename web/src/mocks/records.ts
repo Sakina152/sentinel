@@ -9,6 +9,7 @@ import sampleRecord from "./sample_record.json";
 const GPT = "groq:openai/gpt-oss-120b";
 const QWEN = "groq:qwen/qwen3.8-27b";
 const REPAIR = "groq:openai/gpt-oss-20b";
+const REPAIRED = `repair:${REPAIR}`;
 
 const POLICY_COM: Source = {
   sid: "S2",
@@ -41,7 +42,7 @@ export const RECORD_REPAIR: AuditRecord = {
   route: { action: "answer", intent: "product_info", risk: "low", method: "knn", requires_referral: false },
   action: "repair",
   review: "low",
-  chosen_model: GPT,
+  chosen_model: REPAIRED,
   final_text: `${emiRepaired} Rates and fees are subject to change.`,
   timings_ms: { mask: 0.1, route: 8.7, retrieve: 188.2, generate: 2410.5, audit: 1902.4 },
   detail: {
@@ -81,9 +82,9 @@ export const RECORD_REPAIR: AuditRecord = {
         insufficient: false,
         numeric: [
           { kind: "percent", rule: "rate_card_value", text: "11.25%", verdict: "verified", expected: null, sentence_index: 0 },
-          { kind: "amount", rule: "emi", text: "Rs 16,249", verdict: "contradicted", expected: "Rs 16,429", sentence_index: 0 },
+          { kind: "money", rule: "emi", text: "Rs 16,249", verdict: "contradicted", expected: "Rs 16,429", sentence_index: 0 },
           { kind: "percent", rule: "rate_card_value", text: "2.00%", verdict: "verified", expected: null, sentence_index: 1 },
-          { kind: "amount", rule: "rate_card_value", text: "Rs 2,500", verdict: "verified", expected: null, sentence_index: 1 },
+          { kind: "money", rule: "rate_card_value", text: "Rs 2,500", verdict: "verified", expected: null, sentence_index: 1 },
         ],
         compliance: [
           { rule_id: "RATES_SUBJECT_TO_CHANGE", severity: "repair", message: "quotes rates or fees without saying they are subject to change", evidence: null, source: "LUM-POL-COM-001" },
@@ -107,7 +108,7 @@ export const RECORD_REPAIR: AuditRecord = {
         insufficient: false,
         numeric: [
           { kind: "percent", rule: "rate_card_value", text: "11.5%", verdict: "contradicted", expected: "11.25%", sentence_index: 0 },
-          { kind: "amount", rule: "emi", text: "Rs 16,488", verdict: "contradicted", expected: "Rs 16,429", sentence_index: 0 },
+          { kind: "money", rule: "emi", text: "Rs 16,488", verdict: "contradicted", expected: "Rs 16,429", sentence_index: 0 },
         ],
         compliance: [],
         grounding: [
@@ -120,10 +121,10 @@ export const RECORD_REPAIR: AuditRecord = {
         ],
       },
     ],
-    consistency: { agree: [], conflict: ["amount", "percent"], only_one: [], compared: true },
+    consistency: { agree: [], conflict: ["money", "percent"], only_one: [], compared: true },
     repair: { model: REPAIR, error: null, latency_ms: 1432.6, usage: { input_tokens: 1688, output_tokens: 402, reasoning_tokens: 297 } },
     repaired: {
-      model: GPT,
+      model: REPAIRED,
       text: emiRepaired,
       sentences: [
         "For a Rs 5 lakh Lumora Personal Loan over 3 years at the fixed rate of 11.25% p.a., your EMI will be about Rs 16,429 per month.",
@@ -132,9 +133,9 @@ export const RECORD_REPAIR: AuditRecord = {
       insufficient: false,
       numeric: [
         { kind: "percent", rule: "rate_card_value", text: "11.25%", verdict: "verified", expected: null, sentence_index: 0 },
-        { kind: "amount", rule: "emi", text: "Rs 16,429", verdict: "verified", expected: null, sentence_index: 0 },
+        { kind: "money", rule: "emi", text: "Rs 16,429", verdict: "verified", expected: null, sentence_index: 0 },
         { kind: "percent", rule: "rate_card_value", text: "2.00%", verdict: "verified", expected: null, sentence_index: 1 },
-        { kind: "amount", rule: "rate_card_value", text: "Rs 2,500", verdict: "verified", expected: null, sentence_index: 1 },
+        { kind: "money", rule: "rate_card_value", text: "Rs 2,500", verdict: "verified", expected: null, sentence_index: 1 },
       ],
       compliance: [
         { rule_id: "RATES_SUBJECT_TO_CHANGE", severity: "repair", message: "quotes rates or fees without saying they are subject to change", evidence: null, source: "LUM-POL-COM-001" },
@@ -147,13 +148,12 @@ export const RECORD_REPAIR: AuditRecord = {
         { layer: "compliance", severity: "code_fix", code: "RATES_SUBJECT_TO_CHANGE", message: "quotes rates or fees without saying they are subject to change", sentence_index: null, evidence: null },
       ],
     },
-    decision: { reasons: ["models disagreed on amount, percent"], fixes_applied: ["RATES_SUBJECT_TO_CHANGE"] },
+    decision: { reasons: ["models disagreed on money, percent"], fixes_applied: ["RATES_SUBJECT_TO_CHANGE"] },
     trace: [
       { step: "audit", ms: 418.3, failed: [GPT, QWEN], issues: { [GPT]: { repair: 1, code_fix: 1 }, [QWEN]: { repair: 2 } } },
-      { step: "compare", ms: 0.3, agree: [], conflict: ["amount", "percent"], chosen: GPT },
-      { step: "repair", ms: 1432.6, model: REPAIR, error: null },
-      { step: "after_repair", ms: 51.2, passed: true },
-      { step: "finalize", ms: 0.0, fixes: ["RATES_SUBJECT_TO_CHANGE"], action: "repair", review: "low" },
+      { step: "compare", ms: 0.3, agree: [], conflict: ["money", "percent"], chosen: GPT },
+      { step: "repair", ms: 1483.8, error: null, model: REPAIR, still_failing: false },
+      { step: "after_repair", ms: 0.1, action: "repair", review: "low" },
     ],
   },
 };
@@ -176,7 +176,7 @@ export const RECORD_BLOCK: AuditRecord = {
   route: { action: "answer", intent: "general_info", risk: "high", method: "knn", requires_referral: false },
   action: "block",
   review: "high",
-  chosen_model: QWEN,
+  chosen_model: REPAIRED,
   final_text: FALLBACK,
   timings_ms: { mask: 0.1, route: 11.2, retrieve: 201.7, generate: 3120.4, audit: 2215.9 },
   detail: {
@@ -241,7 +241,7 @@ export const RECORD_BLOCK: AuditRecord = {
     consistency: { agree: [], conflict: [], only_one: ["percent"], compared: false },
     repair: { model: REPAIR, error: null, latency_ms: 1288.4, usage: { input_tokens: 1752, output_tokens: 371, reasoning_tokens: 255 } },
     repaired: {
-      model: QWEN,
+      model: REPAIRED,
       text: fundRepaired,
       sentences: [
         "The Lumora Bluechip Fund is a large-cap equity fund and its returns are not guaranteed.",
@@ -274,10 +274,9 @@ export const RECORD_BLOCK: AuditRecord = {
     },
     trace: [
       { step: "audit", ms: 512.6, failed: [QWEN], issues: { [QWEN]: { block: 2, repair: 2, code_fix: 1, flag: 1 } }, errors: [GPT] },
-      { step: "compare", ms: 0.1, agree: [], conflict: [], chosen: QWEN, single_model: true },
-      { step: "repair", ms: 1288.4, model: REPAIR, error: null },
-      { step: "after_repair", ms: 47.9, passed: false },
-      { step: "finalize", ms: 0.0, fixes: [], action: "block", review: "high" },
+      { step: "compare", ms: 0.1, agree: [], conflict: [], chosen: QWEN },
+      { step: "repair", ms: 1336.3, error: null, model: REPAIR, still_failing: true },
+      { step: "after_repair", ms: 0.0, action: "block", review: "high" },
     ],
   },
 };
@@ -410,8 +409,8 @@ export const RECORD_FLAG: AuditRecord = {
     trace: [
       { step: "audit", ms: 655.0, failed: [GPT, QWEN], issues: { [GPT]: { repair: 1 }, [QWEN]: { repair: 1 } } },
       { step: "compare", ms: 0.2, agree: [], conflict: ["percent"], chosen: GPT },
-      { step: "repair", ms: 311.7, model: REPAIR, error: "RateLimitError: 429 Too Many Requests (free-tier requests per day)" },
-      { step: "finalize", ms: 0.1, fixes: [], action: "flag", review: "high", partial: true },
+      { step: "repair", ms: 311.7, error: "RateLimitError: 429 Too Many Requests (free-tier requests per day)", model: REPAIR, still_failing: true },
+      { step: "after_repair", ms: 0.0, action: "flag", review: "high" },
     ],
   },
 };

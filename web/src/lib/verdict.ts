@@ -134,10 +134,14 @@ export function severityMeta(sev: IssueSeverity | string): Meta {
 }
 
 /** "groq:openai/gpt-oss-120b" → { provider: "groq", name: "openai/gpt-oss-120b" } */
-export function splitModel(model: string | null | undefined): { provider: string; name: string } {
-  if (!model) return { provider: "", name: "—" };
-  const i = model.indexOf(":");
-  return i === -1 ? { provider: "", name: model } : { provider: model.slice(0, i), name: model.slice(i + 1) };
+export function splitModel(model: string | null | undefined): { provider: string; name: string; repaired: boolean } {
+  if (!model) return { provider: "", name: "—", repaired: false };
+  const repaired = model.startsWith("repair:");
+  const rest = repaired ? model.slice("repair:".length) : model;
+  const i = rest.indexOf(":");
+  return i === -1
+    ? { provider: "", name: rest, repaired }
+    : { provider: rest.slice(0, i), name: rest.slice(i + 1), repaired };
 }
 
 /** Human summary of masked PII, e.g. { PHONE: 1 } → "1 phone number". */

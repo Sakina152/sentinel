@@ -148,12 +148,19 @@ export function mockLog(limit = 50, needsReview = false): LogList {
 }
 
 export function mockReviews(): LogList {
-  return { items: mockLog(500).items.filter((r) => r.review !== "none" && !r.reviewed) };
+  const rank = (r: LogItem) => (r.review === "high" ? 0 : 1);
+  const items = mockLog(500).items.filter((r) => r.review !== "none" && !r.reviewed);
+  return { items: items.sort((a, b) => rank(a) - rank(b)) };
 }
 
 export function mockRecord(id: number): AuditRecord | null {
   const r = byId(id);
-  return r ? clone(r) : null;
+  if (!r) return null;
+  const out = clone(r);
+  out.reviews = reviews
+    .filter((v) => v.log_id === id)
+    .map(({ review_id, created_at, verdict, note, reviewer }) => ({ review_id, created_at, verdict, note, reviewer }));
+  return out;
 }
 
 export function mockReviewActions(id: number): ReviewAction[] {

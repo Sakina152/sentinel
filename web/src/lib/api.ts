@@ -45,7 +45,10 @@ export function errorMessage(err: unknown): string {
   if (err instanceof ApiError) {
     switch (err.kind) {
       case "quota":
-        return "Free-tier model quota reached. Please try again in a minute.";
+        // The backend's 429 detail is human-readable (rate limit / daily budget): show it as-is.
+        return err.message && !/^HTTP \d+$/.test(err.message)
+          ? err.message
+          : "Free-tier model quota reached. Please try again in a minute.";
       case "down":
         return "The Sentinel backend is not reachable right now. You can switch to demo mode to explore with recorded data.";
       case "not_found":
@@ -92,6 +95,7 @@ export function normalizeRecord(r: AuditRecord): AuditRecord {
   return {
     ...r,
     pii_found: r.pii_found ?? {},
+    reviews: r.reviews ?? [],
     timings_ms: r.timings_ms ?? {},
     detail: {
       sources: d.sources ?? [],
@@ -208,7 +212,3 @@ export function getApi(demo: boolean): SentinelApi {
   return demo || !HAS_BACKEND ? demoApi : realApi;
 }
 
-/** Demo mode only: review actions recorded this session for a row (the real API has no GET for these yet). */
-export function demoReviewActions(id: number): ReviewAction[] {
-  return mock.mockReviewActions(id);
-}

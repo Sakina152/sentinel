@@ -166,6 +166,15 @@ export interface RecordDetail {
 
 export type Timings = Partial<Record<"mask" | "route" | "retrieve" | "generate" | "audit", number>>;
 
+/** A review action attached to a log row (GET /api/log/{id} returns them as `reviews[]`). */
+export interface ReviewEntry {
+  review_id: number;
+  created_at: string;
+  verdict: ReviewVerdict;
+  note: string | null;
+  reviewer: string;
+}
+
 export interface AuditRecord {
   log_id: number | null;
   log_error?: string | null;
@@ -177,10 +186,13 @@ export interface AuditRecord {
   route: RouteInfo;
   action: Action;
   review: Review;
+  /** May start with "repair:" when the repair model wrote the final text. */
   chosen_model: string | null;
   final_text: string;
   detail: RecordDetail;
   timings_ms: Timings;
+  /** Only on GET /api/log/{id}: append-only review actions for this row, oldest first. */
+  reviews?: ReviewEntry[];
 }
 
 export interface LogItem {
