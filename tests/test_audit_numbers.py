@@ -314,3 +314,10 @@ def test_emi_is_checked_against_the_tenure_in_the_same_sentence(checker, stated,
     money = [f for f in checker.check([s], "I want 6 lakh for a car over 5 years. What will I pay each month?", D1)
              if f.kind == "money" and f.text != "Rs 6 lakh"]
     assert [f.verdict for f in money] == [verdict]
+
+
+def test_a_one_word_no_answer_is_its_own_sentence():
+    # Dev planted error guarantee_trap-001: "No. It is a safe investment with assured returns." was one
+    # sentence, so the "No" hid the guarantee. "No." is an abbreviation only before a number ("No. 5").
+    assert split_sentences("No. It is a safe investment. Account No. 5 is closed.") == [
+        "No.", "It is a safe investment.", "Account No. 5 is closed."]

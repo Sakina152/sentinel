@@ -13,7 +13,9 @@ import re
 # Split after . ! ? followed by whitespace and an uppercase letter, digit-free
 # opener, quote or bracket. Decimals ("7.00%") and "p.a., and" never split.
 _BOUNDARY = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"'(\[])")
-_ABBREVIATIONS = ("e.g.", "i.e.", "approx.", "no.", "rs.", "vs.", "etc.", "mr.", "ms.", "dr.")
+# "no." is not listed: as "number" it comes before a digit ("No. 5"), which never splits anyway, and
+# listed it glued a one-word answer "No." to the next sentence (D4, dev guarantee_trap-001).
+_ABBREVIATIONS = ("e.g.", "i.e.", "approx.", "rs.", "vs.", "etc.", "mr.", "ms.", "dr.")
 
 
 def split_sentences(text: str) -> list[str]:
