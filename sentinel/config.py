@@ -16,20 +16,25 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    gemini_api_key: str = ""
-    # gemini-3.5-flash is deprecated: Google auto-routes it to 3.6 (found 2026-12-09), whose
-    # free tier allows only 20 requests/day. Flash-Lite keeps a usable free quota.
-    gemini_model: str = "gemini-3.5-flash-lite"
+    # Answering models (user's choice, 2026-12-10): both on Groq's free tier, from two different
+    # companies (OpenAI's open-weight gpt-oss and Alibaba's Qwen). Groq limits each model separately,
+    # so the two don't share a quota. Gemini stays available: set SECOND_PROVIDER=gemini.
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-120b"
+    second_provider: str = Field(default="groq", pattern="^(groq|gemini)$")
+    second_groq_model: str = "qwen/qwen3.8-27b"
+    gemini_api_key: str = ""
+    # gemini-3.5-flash is deprecated (auto-routed to 3.6, whose free tier allows 20 requests/day).
+    gemini_model: str = "gemini-3.5-flash-lite"
     model_timeout_s: float = Field(default=30.0, gt=0)
 
     # Router fallback: only used when the example-based classifier is unsure.
     # A small, fast model on Groq, because its latency adds to the customer's wait.
     router_fallback_model: str = "openai/gpt-oss-20b"
 
-    # Judge / repair model: a third family (Alibaba), independent of both answering models.
-    judge_model: str = "qwen/qwen3.8-27b"
+    # Repair model (user's choice, 2026-12-10). Qwen now answers, so repairs use the small gpt-oss.
+    # A repair is never trusted: its text goes through the full audit again.
+    judge_model: str = "openai/gpt-oss-20b"
 
     # Free-tier protection. Cache: off (live app) | record | replay (offline eval re-scoring).
     llm_cache_mode: str = Field(default="off", pattern="^(off|record|replay)$")

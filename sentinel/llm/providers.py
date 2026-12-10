@@ -92,13 +92,17 @@ class MissingAPIKeyError(RuntimeError):
 
 
 def build_answering_clients(settings: Settings) -> list[LLMClient]:
-    """Create the two answering models. Fails clearly if a key is missing."""
-    missing = [name for name, value in (("GEMINI_API_KEY", settings.gemini_api_key),
-                                        ("GROQ_API_KEY", settings.groq_api_key)) if not value]
+    """Create the two answering models. Fails clearly if a needed key is missing."""
+    needed = [("GROQ_API_KEY", settings.groq_api_key)]
+    if settings.second_provider == "gemini":
+        needed.append(("GEMINI_API_KEY", settings.gemini_api_key))
+    missing = [name for name, value in needed if not value]
     if missing:
         raise MissingAPIKeyError(f"Fill these in .env: {', '.join(missing)}")
 
-    return [
-        GeminiClient(settings.gemini_api_key, settings.gemini_model),
-        GroqClient(settings.groq_api_key, settings.groq_model),
-    ]
+    first = GroqClient(settings.groq_api_key, settings.groq_model)
+    if settings.second_provider == "gemini":
+        return [first, GeminiClient(settings.gemini_api_key, settings.gemini_model)]
+    return [first, GroqClient(settings.groq_api_key, settings.second_groq_model)]
+
+

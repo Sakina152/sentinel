@@ -1,7 +1,7 @@
-"""One repair attempt by an independent model (qwen/qwen3.8-27b on Groq).
+"""One repair attempt by the repair model (settings.judge_model, default openai/gpt-oss-20b on Groq).
 
-The repair model is from a different family than both answering models
-(Google Gemini, OpenAI gpt-oss), so it is less likely to share their blind spots.
+The answering models are gpt-oss-120b and Qwen (2026-12-10). The repair model is a smaller
+model rather than either answerer re-checking itself; the bigger safeguard is below.
 
 It gets: the customer question, the same numbered sources, the answer, the
 sentences that passed every check, and the exact problems found. It must return
