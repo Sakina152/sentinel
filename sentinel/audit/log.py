@@ -28,6 +28,7 @@ from typing import Any
 import psycopg
 from psycopg import sql
 
+from sentinel.audit.grounding import GroundVerdict
 from sentinel.safety import mask_pii
 
 
@@ -57,8 +58,11 @@ def _audit_json(audit) -> dict:
         "model": audit.model, "text": _mask(audit.text), "insufficient": audit.insufficient,
         "sentences": [_mask(x) for x in audit.sentences],
         "numeric": _plain(audit.numeric), "compliance": _plain(audit.compliance),
-        "grounding": [{"index": g.index, "verdict": g.verdict.value, "entailment": g.entailment,
-                       "contradiction": g.contradiction, "source_id": g.source_id} for g in audit.grounding],
+        # skipped sentences (boilerplate) were never scored: null, not 0.0
+        "grounding": [{"index": g.index, "verdict": g.verdict.value,
+                       "entailment": None if g.verdict is GroundVerdict.SKIPPED else g.entailment,
+                       "contradiction": None if g.verdict is GroundVerdict.SKIPPED else g.contradiction,
+                       "source_id": g.source_id} for g in audit.grounding],
         "issues": _plain(audit.issues),
     }
 
@@ -184,9 +188,12 @@ class AuditLogStore:
         return {"id": r[0], "created_at": r[1], **r[2]} if r else None
 
     async def summaries(self, limit: int = 20, needs_review: bool = False,
-                        unreviewed_only: bool = False) -> list[dict]:
+                        unreviewed_only: bool = False, action: str | None = None) -> list[dict]:
         """Light rows for lists: no JSON detail. `reviewed` = a review action exists (reviews table)."""
-        conds = []
+        conds, params = [], []
+        if action:
+            conds.append(sql.SQL("l.action = %s"))
+            params.append(action)
         if needs_review:
             conds.append(sql.SQL("l.review <> 'none'"))
         if unreviewed_only:
@@ -197,7 +204,7 @@ class AuditLogStore:
         cur = await self._conn.execute(sql.SQL("""
             select l.id, l.created_at, l.question_masked, l.action, l.review, l.chosen_model,
                    exists (select 1 from {r} v where v.log_id = l.id)
-            from {t} l {w} {o} limit %s""").format(t=self._t, r=self._r, w=where, o=order), (limit,))
+            from {t} l {w} {o} limit %s""").format(t=self._t, r=self._r, w=where, o=order), (*params, limit))
         keys = ("log_id", "created_at", "question_masked", "action", "review", "chosen_model", "reviewed")
         return [dict(zip(keys, row)) for row in await cur.fetchall()]
 

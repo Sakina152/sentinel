@@ -203,8 +203,9 @@ def create_app(open_services: Callable[[Settings], Any], settings: Settings | No
                                  headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     @app.get("/api/log")
-    async def log_list(request: Request, limit: int = Query(20, ge=1, le=200), needs_review: bool = False):
-        rows = await services(request).log.summaries(limit=limit, needs_review=needs_review)
+    async def log_list(request: Request, limit: int = Query(20, ge=1, le=200), needs_review: bool = False,
+                       action: str | None = Query(None, max_length=30)):
+        rows = await services(request).log.summaries(limit=limit, needs_review=needs_review, action=action)
         return jsonable_encoder({"items": rows})
 
     @app.get("/api/log/{log_id}")
@@ -244,21 +245,31 @@ def create_app(open_services: Callable[[Settings], Any], settings: Settings | No
 
 # ---------------------------------------------------------------- real wiring
 
+_CARD_TITLES = {"fd_rates": "Fixed Deposit Interest Rates", "loans": "Loan Rates and Charges",
+                "credit_cards": "Credit Card Charges", "mutual_funds": "Mutual Fund Schemes"}
+
+
 def kb_documents(data, regulations) -> list[dict]:
-    """Every document version in the knowledge base, newest first within a title."""
+    """Every document version in the knowledge base. `family` groups the versions of one document;
+    newest version first within a family. A rate card covers several products: they are its sections."""
     from sentinel.retrieval.chunks import build_corpus
 
     docs: dict[str, dict] = {}
     for c in build_corpus(data, regulations):
+        doc_type = getattr(c.doc_type, "value", str(c.doc_type))
+        if doc_type == "product_data":  # doc_id "lumora_bank:loans:LOANS-2026-04"
+            _, kind, version = c.doc_id.split(":")
+            family, title, section = kind, _CARD_TITLES.get(kind, kind.replace("_", " ").title()), c.title
+        else:
+            family, version, title, section = c.doc_id, c.doc_id, c.title, c.section
         d = docs.setdefault(c.doc_id, {
-            "doc_id": c.doc_id, "title": c.title,
-            "doc_type": getattr(c.doc_type, "value", str(c.doc_type)),
+            "doc_id": c.doc_id, "family": family, "version": version, "title": title, "doc_type": doc_type,
             "effective_from": c.effective_from.isoformat(),
-            "effective_to": c.effective_to.isoformat() if c.effective_to else None,
-            "sections": []})
-        if c.section and c.section not in d["sections"]:
-            d["sections"].append(c.section)
-    return sorted(docs.values(), key=lambda d: (d["title"], d["effective_from"]), reverse=False)
+            "effective_to": c.effective_to.isoformat() if c.effective_to else None, "sections": []})
+        if section and section not in d["sections"]:
+            d["sections"].append(section)
+    out = sorted(docs.values(), key=lambda d: d["effective_from"], reverse=True)
+    return sorted(out, key=lambda d: (d["doc_type"] != "product_data", d["doc_type"], d["title"]))
 
 
 @asynccontextmanager
@@ -271,7 +282,6 @@ async def open_real_services(settings: Settings) -> AsyncIterator[Services]:
     institution_id = "lumora_bank"
     data = load_institution(DATA / "institutions" / institution_id)
     documents = kb_documents(data, load_regulations(DATA / "regulations"))
-    documents.sort(key=lambda d: (d["title"], d["effective_from"]))
     conn = await connect(settings.supabase_db_url)
     try:
         log_store, review_store = AuditLogStore(conn), ReviewStore(conn)

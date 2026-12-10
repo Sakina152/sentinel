@@ -30,22 +30,23 @@ Response: an **AuditRecord** (`sample_record.json`), the same shape that is stor
 
 | Field | Meaning |
 |---|---|
-| `log_id` | audit-log row id (`null` if the log write failed; then `log_error` holds the reason) |
+| `log_id`, `log_error` | audit-log row id (`null` if the log write failed; then `log_error` holds the reason) |
+| `chosen_model` | the model whose text was sent; `"repair:<model>"` when the repair model's rewrite was sent (the original pick is `trace[compare].chosen`) |
 | `question_masked`, `pii_found` | the question after masking; counts per PII type, e.g. `{"PHONE": 1}` |
 | `route` | `{action, intent, risk, method, requires_referral}` from the router |
 | `action`, `review`, `chosen_model`, `final_text` | the decision and the text the customer sees |
 | `detail.sources[]` | `{sid: "S1", chunk_id, doc_id, title, section, text, effective_from}`: the retrieved passages (with the document **version** date) |
 | `detail.candidates[]` | each model's answer: `{model, status: ok/timeout/error/invalid, latency_ms, text, error, issues[], usage: {input_tokens, output_tokens, reasoning_tokens}, model_version, cached}` |
 | `detail.audits[]` | per candidate: `{model, text, sentences[], insufficient, numeric[], compliance[], grounding[], issues[]}` |
-| `audits[].numeric[]` | `{kind, rule, text: "7.00%", verdict, expected, sentence_index}` |
+| `audits[].numeric[]` | `{kind: percent/money/days/months/years/count, rule, text: "7.00%", verdict, expected, sentence_index}` |
 | `audits[].compliance[]` | `{rule_id, severity: block/repair/flag, message, evidence, source}` (`source` = the regulation or policy) |
-| `audits[].grounding[]` | `{index, verdict, entailment, contradiction, source_id}`. `index` points into `sentences[]` |
+| `audits[].grounding[]` | `{index, verdict, entailment, contradiction, source_id}`. `index` points into `sentences[]`; scores are `null` for `skipped` (never scored) |
 | `audits[].issues[]` | `{layer, severity: block/repair/code_fix/flag, code, message, sentence_index, evidence}` |
 | `detail.consistency` | `{agree[], conflict[], only_one[], compared}`: do the two models state the same numbers |
 | `detail.repair` | `null`, or `{model, error, latency_ms, usage}` |
 | `detail.repaired` | `null`, or the audit of the repaired text (same shape as `audits[]`) |
 | `detail.decision` | `{reasons[], fixes_applied[]}` |
-| `detail.trace[]` | workflow steps in order: `{step: audit/compare/repair/after_repair/finalize/no_answer, ms, ...}` |
+| `detail.trace[]` | workflow steps in order: `{step, ms, ...}`. `compare` has `chosen` (the picked candidate's model), `agree`, `conflict`; `repair` has the repair model's result; `after_repair` / `finalize` have `action`, `review`, `fixes` |
 | `timings_ms` | `{mask, route, retrieve, generate, audit}` |
 
 ## `POST /api/ask/stream` (Server-Sent Events, same request body)
@@ -63,7 +64,7 @@ data: {"message": "..."}
 ```
 Stages a request doesn't reach (e.g. a refused question skips retrieve/generate/audit) are simply not sent.
 
-## `GET /api/log?limit=20&needs_review=false` → `sample_log_list.json`
+## `GET /api/log?limit=20&needs_review=false&action=<Action>` → `sample_log_list.json`
 Newest first. `reviewed` is true once a review action exists for that row.
 
 ## `GET /api/log/{log_id}` → AuditRecord (`sample_record.json`) plus `created_at` and `reviews[]` (`{review_id, created_at, verdict, note, reviewer}`, oldest first)
@@ -80,4 +81,5 @@ Review actions go in their own **append-only** table. The audit log row itself i
 until then it is `null`, so show "coming soon". `live` = counts from the audit log.
 
 ## `GET /api/kb` → `sample_kb.json`
-Every knowledge-base document version, newest first per document.
+Every knowledge-base document version. `family` groups versions of one document (newest first); `version` is the
+version id. A rate card covers several products, which are listed as its `sections`.

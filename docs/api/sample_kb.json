@@ -1,8 +1,162 @@
 {
-  "institution": {"id": "lumora_bank", "name": "Lumora Bank", "fictional": true, "regulators": ["RBI", "SEBI"]},
+  "institution": {
+    "id": "lumora_bank",
+    "name": "Lumora Bank",
+    "fictional": true,
+    "regulators": [
+      "RBI",
+      "SEBI"
+    ]
+  },
   "documents": [
-    {"doc_id": "FD-2026-04", "title": "Lumora Bank Fixed Deposit Rates", "doc_type": "product", "effective_from": "2026-04-01", "effective_to": null, "sections": ["fixed_deposit"]},
-    {"doc_id": "FD-2025-10", "title": "Lumora Bank Fixed Deposit Rates", "doc_type": "product", "effective_from": "2025-10-01", "effective_to": "2026-03-31", "sections": ["fixed_deposit"]},
-    {"doc_id": "POL-premature-fd", "title": "Premature FD withdrawal policy", "doc_type": "policy", "effective_from": "2024-01-01", "effective_to": null, "sections": ["Penalty", "Exceptions"]}
+    {
+      "doc_id": "lumora_bank:credit_cards:CARDS-2026-04",
+      "family": "credit_cards",
+      "version": "CARDS-2026-04",
+      "title": "Credit Card Charges",
+      "doc_type": "product_data",
+      "effective_from": "2026-04-01",
+      "effective_to": null,
+      "sections": [
+        "Lumora Everyday Card",
+        "Lumora Prestige Card"
+      ]
+    },
+    {
+      "doc_id": "lumora_bank:fd_rates:FD-2026-11",
+      "family": "fd_rates",
+      "version": "FD-2026-11",
+      "title": "Fixed Deposit Interest Rates",
+      "doc_type": "product_data",
+      "effective_from": "2026-11-15",
+      "effective_to": null,
+      "sections": [
+        "Lumora Bank Fixed Deposit Interest Rates"
+      ]
+    },
+    {
+      "doc_id": "lumora_bank:fd_rates:FD-2026-04",
+      "family": "fd_rates",
+      "version": "FD-2026-04",
+      "title": "Fixed Deposit Interest Rates",
+      "doc_type": "product_data",
+      "effective_from": "2026-04-01",
+      "effective_to": "2026-11-14",
+      "sections": [
+        "Lumora Bank Fixed Deposit Interest Rates"
+      ]
+    },
+    {
+      "doc_id": "lumora_bank:loans:LOANS-2026-04",
+      "family": "loans",
+      "version": "LOANS-2026-04",
+      "title": "Loan Rates and Charges",
+      "doc_type": "product_data",
+      "effective_from": "2026-04-01",
+      "effective_to": null,
+      "sections": [
+        "Lumora Home Loan",
+        "Lumora Personal Loan",
+        "Lumora Car Loan"
+      ]
+    },
+    {
+      "doc_id": "lumora_bank:mutual_funds:MF-2026-04",
+      "family": "mutual_funds",
+      "version": "MF-2026-04",
+      "title": "Mutual Fund Schemes",
+      "doc_type": "product_data",
+      "effective_from": "2026-04-01",
+      "effective_to": null,
+      "sections": [
+        "Lumora Bluechip Fund",
+        "Lumora Tax Saver Fund",
+        "Lumora Liquid Fund",
+        "Lumora Short Duration Fund"
+      ]
+    },
+    {
+      "doc_id": "LUM-POL-COM-001",
+      "family": "LUM-POL-COM-001",
+      "version": "LUM-POL-COM-001",
+      "title": "Customer Communication Policy for Digital Assistants",
+      "doc_type": "policy",
+      "effective_from": "2026-04-01",
+      "effective_to": null,
+      "sections": [
+        "Scope",
+        "Rules"
+      ]
+    },
+    {
+      "doc_id": "LUM-POL-FD-001",
+      "family": "LUM-POL-FD-001",
+      "version": "LUM-POL-FD-001",
+      "title": "Premature Withdrawal of Fixed Deposits",
+      "doc_type": "policy",
+      "effective_from": "2026-04-01",
+      "effective_to": null,
+      "sections": [
+        "Eligibility",
+        "Interest on premature withdrawal",
+        "Senior citizens"
+      ]
+    },
+    {
+      "doc_id": "RBI-DEP-LOAN",
+      "family": "RBI-DEP-LOAN",
+      "version": "RBI-DEP-LOAN",
+      "title": "Deposits, Deposit Insurance and Loan Charges (summary)",
+      "doc_type": "regulation",
+      "effective_from": "2024-01-01",
+      "effective_to": null,
+      "sections": [
+        "Deposit insurance",
+        "Premature withdrawal of term deposits",
+        "Foreclosure of floating-rate loans",
+        "Penal charges"
+      ]
+    },
+    {
+      "doc_id": "SEBI-ELSS-IA",
+      "family": "SEBI-ELSS-IA",
+      "version": "SEBI-ELSS-IA",
+      "title": "ELSS Lock-in and Investment Advice (summary)",
+      "doc_type": "regulation",
+      "effective_from": "2020-01-01",
+      "effective_to": null,
+      "sections": [
+        "ELSS lock-in",
+        "Investment advice"
+      ]
+    },
+    {
+      "doc_id": "SEBI-MF-ADV",
+      "family": "SEBI-MF-ADV",
+      "version": "SEBI-MF-ADV",
+      "title": "Mutual Fund Advertisements and Communication (summary)",
+      "doc_type": "regulation",
+      "effective_from": "2020-01-01",
+      "effective_to": null,
+      "sections": [
+        "Standard warning",
+        "No assured returns",
+        "Past performance",
+        "Riskometer"
+      ]
+    },
+    {
+      "doc_id": "RBI-TAT-2019",
+      "family": "RBI-TAT-2019",
+      "version": "RBI-TAT-2019",
+      "title": "Turnaround Time for Failed Transactions and Customer Compensation (summary)",
+      "doc_type": "regulation",
+      "effective_from": "2019-10-15",
+      "effective_to": null,
+      "sections": [
+        "Principle",
+        "UPI"
+      ]
+    }
   ]
 }

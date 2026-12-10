@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from sentinel.api.app import RateLimiter, Services, create_app
+from sentinel.api.app import RateLimiter, Services, create_app, kb_documents
 from sentinel.config import Settings
 from sentinel.routing.types import Intent
 from tests.test_audit_log import PHONE, MemoryLog, pipeline
@@ -25,11 +25,11 @@ class MemoryStores(MemoryLog):
             return {"id": log_id, "created_at": datetime(2026, 12, 10, tzinfo=timezone.utc), **self.rows[log_id - 1]}
         return None
 
-    async def summaries(self, limit=20, needs_review=False, unreviewed_only=False):
+    async def summaries(self, limit=20, needs_review=False, unreviewed_only=False, action=None):
         out = []
         for i, r in reversed(list(enumerate(self.rows, start=1))):
             reviewed = any(v["log_id"] == i for v in self.reviews)
-            if needs_review and r["review"] == "none" or unreviewed_only and reviewed:
+            if needs_review and r["review"] == "none" or unreviewed_only and reviewed or action and r["action"] != action:
                 continue
             out.append({"log_id": i, "question_masked": r["question_masked"], "action": r["action"],
                         "review": r["review"], "chosen_model": r["chosen_model"], "reviewed": reviewed})
@@ -160,3 +160,22 @@ def test_cors_allows_only_configured_origins():
 def test_importing_the_module_needs_no_keys_or_database():
     import sentinel.api.app as m
     assert callable(m.create_app)  # `app` is only built when uvicorn asks for it
+
+
+def test_log_can_be_filtered_by_action():
+    client, _ = make_client()
+    with client:
+        client.post("/api/ask", json={"question": "2 year FD rate?"})
+        action = client.get("/api/log").json()["items"][0]["action"]
+        assert len(client.get(f"/api/log?action={action}").json()["items"]) == 1
+        assert client.get("/api/log?action=block").json()["items"] == []
+
+
+def test_kb_lists_rate_cards_by_product_and_newest_version_first(lumora, regulations):
+    docs = kb_documents(lumora, regulations)
+    fd = [d for d in docs if d["family"] == "fd_rates"]
+    assert [d["version"] for d in fd] == ["FD-2026-11", "FD-2026-04"]  # newest first
+    loans = next(d for d in docs if d["family"] == "loans")
+    assert loans["title"] == "Loan Rates and Charges"
+    assert {"Lumora Home Loan", "Lumora Personal Loan", "Lumora Car Loan"} <= set(loans["sections"])
+    assert docs[0]["doc_type"] == "product_data" and any(d["doc_type"] == "regulation" for d in docs)

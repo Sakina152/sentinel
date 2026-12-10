@@ -39,6 +39,7 @@ async def test_record_keeps_everything_needed_to_reconstruct_a_repair(lumora, so
     assert [c["status"] for c in d["candidates"]] == ["ok", "timeout"]
     assert d["candidates"][1]["text"] is None and "30s" in d["candidates"][1]["error"]
     assert all(s["effective_from"] for s in d["sources"])  # which document VERSION was used
+    assert all(g["entailment"] is None for a in d["audits"] for g in a["grounding"] if g["verdict"] == "skipped")
     assert all(s["text"] and s["title"] for s in d["sources"])  # the exact source text the answer was checked against
     a0 = d["audits"][0]
     assert a0["sentences"] and len(a0["grounding"]) <= len(a0["sentences"])  # verdicts point at these sentences
@@ -148,6 +149,7 @@ async def test_reviews_are_append_only_and_drive_the_queue(store, lumora, source
     assert flagged.audit.decision.review.value != "none"
     queue = await s.summaries(needs_review=True, unreviewed_only=True)
     assert [q["log_id"] for q in queue] == [first] and queue[0]["reviewed"] is False
+    assert [q["action"] for q in await s.summaries(action="route:redirect")] == ["route:redirect"]
 
     v = await s.review_store.add(first, "approve", "reviewer 1", f"customer phone {PHONE} checked")
     assert PHONE not in v["note"]  # reviewer notes are masked too
