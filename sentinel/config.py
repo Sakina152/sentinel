@@ -52,7 +52,9 @@ class Settings(BaseSettings):
     # HTTP API. The public demo shares one free Groq quota, so questions are rate-limited.
     allowed_origins: str = "http://localhost:3000"  # comma-separated (add the Vercel URL when deployed)
     ask_per_minute: int = Field(default=6, ge=1)     # per client IP
-    ask_daily_limit: int = Field(default=400, ge=1)  # all clients together, resets at midnight UTC
+    # all clients together, resets at midnight UTC. Groq's free tier allows 200,000 tokens/day for
+    # gpt-oss-120b (hit during the eval, 2026-12-10) and a question uses ~3,000 of them: ~60 a day.
+    ask_daily_limit: int = Field(default=60, ge=1)
 
 
 @lru_cache
