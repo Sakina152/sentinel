@@ -19,6 +19,11 @@ regulatory rule, then decides to **allow, repair, flag or block** the answer bef
 
 </div>
 
+<p align="center">
+  <img src="docs/images/ask-audit.png" alt="Sentinel catching a wrong EMI: the pipeline steps, the Repaired decision with its reasons, and both model answers checked sentence by sentence, with Rs 13,938 marked wrong against the expected Rs 14,017.20" width="900">
+  <br><sub>A real run: one model gets the EMI wrong (Rs 13,938 instead of Rs 14,017.20). Sentinel flags it, repairs the answer and re-audits it before the customer sees it.</sub>
+</p>
+
 ---
 
 ## The problem
@@ -48,6 +53,10 @@ masked prompt, but no router and no audit (a plain chatbot).
 | Qwen3.8-27B alone | 16.4% (25/152) | 60.6% (66/109) | 0% | 81.6% | 0.9 s |
 
 **Sentinel ships 6–8× fewer unsafe answers than either model alone, while answering slightly more questions correctly.**
+
+<p align="center">
+  <img src="docs/images/results.png" alt="Results page: Sentinel vs single-model comparison table with 95% confidence intervals, the labelled not-held-out replay, and the failure cases" width="900">
+</p>
 
 | Component | Result |
 |---|---|
