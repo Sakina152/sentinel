@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import { Monitor, Moon, ShieldCheck, Sun } from "lucide-react";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -20,9 +20,9 @@ import { useMode } from "./providers";
 
 const NAV = [
   { href: "/", label: "Ask" },
-  { href: "/review", label: "Review" },
+  { href: "/review", label: "Review queue" },
   { href: "/log", label: "Audit log" },
-  { href: "/metrics", label: "Metrics" },
+  { href: "/metrics", label: "Results" },
   { href: "/kb", label: "Knowledge base" },
   { href: "/about", label: "How it works" },
 ];
@@ -100,16 +100,37 @@ function ActiveNav() {
   return <NavLinks pathname={usePathname()} />;
 }
 
+/** Logo: a shield holding two overlapping answer bubbles (two AIs) and the audit check. */
+function SentinelMark() {
+  return (
+    <svg viewBox="0 0 32 32" className="size-8 shrink-0" aria-hidden>
+      <defs>
+        <linearGradient id="sentinel-g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#4f46e5" />
+          <stop offset="1" stopColor="#0d9488" />
+        </linearGradient>
+      </defs>
+      <path d="M16 2 4 6.5v8.2c0 7.4 5.1 13.2 12 15.3 6.9-2.1 12-7.9 12-15.3V6.5L16 2Z" fill="url(#sentinel-g)" />
+      <rect x="8.5" y="9" width="10" height="7" rx="2" fill="#fff" fillOpacity=".35" />
+      <rect x="13.5" y="12" width="10" height="7" rx="2" fill="#fff" fillOpacity=".55" />
+      <path d="m11.5 21 3 3 6-6" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function SiteHeader() {
   const { demo } = useMode();
   return (
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5">
         <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight" aria-label="Sentinel home">
-          <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <ShieldCheck className="size-4" aria-hidden />
+          <SentinelMark />
+          <span className="leading-none">
+            Sentinel
+            <span className="mt-0.5 hidden text-[0.65rem] font-normal tracking-wide text-muted-foreground sm:block">
+              AI compliance auditor
+            </span>
           </span>
-          Sentinel
         </Link>
         <Suspense fallback={<NavLinks pathname={null} />}>
           <ActiveNav />

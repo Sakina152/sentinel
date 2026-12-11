@@ -8,12 +8,12 @@ import { fmtMs } from "@/lib/format";
 export type StageState = "pending" | "running" | "done" | "skipped";
 
 export const STAGES: { id: Stage; label: string; hint: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: "mask", label: "Mask PII", hint: "Phone, PAN, Aadhaar… replaced before any model sees them", icon: ScanEye },
-  { id: "route", label: "Route", hint: "Intent and risk: answer, redirect or refuse", icon: Route },
-  { id: "retrieve", label: "Retrieve", hint: "Versioned rate cards and policies for the as-of date", icon: FileSearch },
-  { id: "generate", label: "Generate", hint: "Two LLMs answer in parallel", icon: Sparkles },
-  { id: "audit", label: "Audit", hint: "Numbers, compliance, NLI grounding, agreement", icon: ShieldCheck },
-  { id: "log", label: "Log", hint: "Append-only audit log", icon: Database },
+  { id: "mask", label: "Hide personal data", hint: "PAN, Aadhaar, phone… masked before any AI sees them", icon: ScanEye },
+  { id: "route", label: "Understand", hint: "What is being asked: answer it, hand it to staff, or refuse", icon: Route },
+  { id: "retrieve", label: "Find documents", hint: "The bank's rate cards and policies valid on that date", icon: FileSearch },
+  { id: "generate", label: "Two AIs answer", hint: "Two different models answer in parallel", icon: Sparkles },
+  { id: "audit", label: "Audit", hint: "Recalculate numbers, apply RBI/SEBI rules, check each sentence has a source", icon: ShieldCheck },
+  { id: "log", label: "Record", hint: "Saved to a tamper-proof audit log", icon: Database },
 ];
 
 export type TimelineState = Record<Stage, { state: StageState; ms?: number }>;

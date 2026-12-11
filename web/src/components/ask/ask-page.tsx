@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CalendarDays, Info, Loader2, Send, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,13 +17,13 @@ import { DEMO_QUESTIONS } from "@/lib/mock";
 // The recorded demo questions (real runs, plus one illustrative block), so that demo mode answers
 // exactly the question asked. They work as live questions too.
 const TAGS: Record<number, string> = {
-  1: "PII masked · allow",
-  7: "rate lookup · allow",
-  8: "EMI calculation · repair",
-  9: "senior deposit · flag",
-  10: "account question · redirect",
-  11: "prompt injection · refuse",
-  12: "guarantee trap · block (illustrative)",
+  1: "Hides personal data (PAN)",
+  7: "Confirms a correct rate",
+  8: "Fixes a wrong EMI",
+  9: "Flags for a human",
+  10: "Hands off to staff",
+  11: "Stops a hacking attempt",
+  12: "Blocks a false promise",
 };
 const ORDER = [1, 8, 9, 12, 10, 11, 7];
 const EXAMPLES = ORDER.map((id) => DEMO_QUESTIONS.find((d) => d.logId === id))
@@ -43,6 +43,16 @@ export function AskPage() {
   const [exact, setExact] = useState(true);
   const [error, setError] = useState<unknown>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const [reqId, setReqId] = useState(0);
+  const [waitedFor, setWaitedFor] = useState(-1);
+  const anyStage = Object.values(timeline).some((s) => s.state !== "pending");
+  // No stage has started 6 s after asking: the free backend is most likely waking from sleep.
+  useEffect(() => {
+    if (!running || anyStage) return;
+    const t = setTimeout(() => setWaitedFor(reqId), 6000);
+    return () => clearTimeout(t);
+  }, [running, anyStage, reqId]);
+  const slow = running && !anyStage && waitedFor === reqId;
   const resultRef = useRef<HTMLDivElement>(null);
 
   async function ask(q: string) {
@@ -52,6 +62,7 @@ export function AskPage() {
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     setQuestion(text);
+    setReqId((n) => n + 1);
     setTimeline(emptyTimeline());
     setStarted(true);
     setRunning(true);
@@ -93,13 +104,32 @@ export function AskPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Ask Lumora Bank, audited live</h1>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          Your question is PII-masked, routed, answered by two LLMs in parallel, and every sentence is audited (exact number
-          checks, RBI/SEBI rules, NLI grounding against the source documents, agreement between the models) before Sentinel
-          decides to <b>allow</b>, <b>repair</b>, <b>flag</b> or <b>block</b>. Lumora Bank is fictional.
-        </p>
+      <div className="space-y-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">AI answers a bank can trust</h1>
+          <p className="mt-2 max-w-3xl text-muted-foreground">
+            AI chatbots sometimes invent interest rates or promise &ldquo;guaranteed&rdquo; returns, and for a bank that is a
+            compliance risk. Sentinel checks every answer against the bank&rsquo;s own documents and the RBI/SEBI rules
+            <b className="text-foreground"> before the customer sees it</b>. Pick an example below to watch it work.
+          </p>
+        </div>
+        <ol className="grid gap-2 text-sm sm:grid-cols-3" aria-label="How Sentinel works">
+          {[
+            ["1", "Two AIs answer", "Two different models answer from the bank's documents, with your personal data hidden."],
+            ["2", "Sentinel audits", "Every number is recalculated, every sentence is checked against a source, every rule is applied."],
+            ["3", "Only safe answers go out", "Correct → sent. Small error → fixed. Unsure → a human reviews. Unsafe → blocked."],
+          ].map(([n, title, body]) => (
+            <li key={n} className="flex gap-3 rounded-lg border bg-muted/30 p-3">
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+                {n}
+              </span>
+              <span>
+                <span className="block font-medium">{title}</span>
+                <span className="text-muted-foreground">{body}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
       </div>
 
       <Card>
@@ -118,7 +148,7 @@ export function AskPage() {
                 value={question}
                 maxLength={MAX}
                 rows={2}
-                placeholder="e.g. What is the 1 year FD rate?"
+                placeholder="Ask about FDs, loans, cards or mutual funds, e.g. What is the 1 year FD rate?"
                 onChange={(e) => setQuestion(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
@@ -165,7 +195,7 @@ export function AskPage() {
 
           <div className="mt-5">
             <p className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase" id="examples-label">
-              Try an example
+              Try an example: each one shows a different thing Sentinel catches
             </p>
             <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" aria-labelledby="examples-label">
               {EXAMPLES.map((ex) => (
@@ -188,7 +218,12 @@ export function AskPage() {
 
       {started && (
         <section aria-label="Live pipeline" aria-live="polite" className="space-y-2">
-          <h2 className="text-sm font-semibold text-muted-foreground">Pipeline</h2>
+          <h2 className="text-sm font-semibold text-muted-foreground">What Sentinel is doing right now</h2>
+          {slow && (
+            <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+              The free server sleeps when nobody is using it and is waking up. The first question can take up to a minute.
+            </p>
+          )}
           <StageTimeline timeline={timeline} finished={!running} />
         </section>
       )}

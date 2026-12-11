@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Sentinel · self-auditing LLM compliance engine", template: "%s · Sentinel" },
+  title: { default: "Sentinel · AI answers a bank can trust", template: "%s · Sentinel" },
   description:
     "Two LLMs answer, an audit agent checks every sentence (numbers, RBI/SEBI rules, NLI grounding, model agreement) and decides allow, repair, flag or block. Demo on the fictional Lumora Bank.",
 };
@@ -39,10 +39,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:py-8">
             {children}
           </main>
-          <footer className="border-t py-4 text-center text-xs text-muted-foreground">
-            Sentinel is a student portfolio project. Lumora Bank is fictional; every product, rate and record shown is demo
-            data, not financial advice.
-          </footer>
         </Providers>
       </body>
     </html>
